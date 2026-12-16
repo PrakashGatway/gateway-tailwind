@@ -24,6 +24,16 @@ import { constant } from "@/constant/index.constant";
 import { useGlobal } from "@/hooks/AppStateContext";
 import { useRouter, usePathname } from "next/navigation";
 
+function studyCountryHref(country: { slug?: string; name?: string }) {
+  const slug = String(country?.slug || country?.name || "")
+    .trim()
+    .toLowerCase()
+    .replace(/^\/+|\/+$/g, "")
+    .replace(/^study-in(?:\/|-)+/, "")
+    .replace(/\s+/g, "-");
+  return `/study-in-${encodeURIComponent(slug)}`;
+}
+
 const Header = ({ countries = [], courses = [] }: { countries?: any[]; courses?: any[] }) => {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [openMenu, setOpenMenu] = useState(null);
@@ -176,11 +186,10 @@ const Header = ({ countries = [], courses = [] }: { countries?: any[]; courses?:
                   >
                     <div className="grid grid-cols-2 xl:grid-cols-3 gap-2">
                       {countryPage.map((country, index) => {
-                        const slug = country?.slug?.toLowerCase().replace(/\s+/g, "-");
                         return (
                           <Link
                             key={index}
-                            href={`/study-in/${slug}`}
+                            href={studyCountryHref(country)}
                             className="flex items-center space-x-2 p-2 xl:p-3 rounded-lg bg-white dark:bg-slate-800 shadow-md transition-all duration-300 hover:scale-[1.02] hover:shadow-xl hover:bg-gradient-to-r hover:from-blue-50 hover:to-green-50 dark:hover:from-slate-700 dark:hover:to-slate-600"
                           >
                             <Image
@@ -571,7 +580,6 @@ const Header = ({ countries = [], courses = [] }: { countries?: any[]; courses?:
                       <div className="space-y-1 py-2 pl-8">
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                           {countryPage.map((country, index) => {
-                            const slug = country?.slug?.toLowerCase().replace(/\s+/g, "-");
                             return (
                               <Link
                                 key={index}
@@ -579,7 +587,7 @@ const Header = ({ countries = [], courses = [] }: { countries?: any[]; courses?:
                                   setIsMenuOpen(false);
                                   setOpenMenu(null);
                                 }}
-                                href={`/study-in/${slug}`}
+                                href={studyCountryHref(country)}
                                 className="flex items-center space-x-2 p-3 rounded-lg bg-white dark:bg-slate-800 shadow-md transition-all duration-300 hover:scale-[1.02] hover:shadow-xl hover:bg-gradient-to-r hover:from-blue-50 hover:to-green-50 dark:hover:from-slate-700 dark:hover:to-slate-600"
                               >
                                 <Image

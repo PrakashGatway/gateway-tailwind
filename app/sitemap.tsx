@@ -63,7 +63,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   }));
 
   const countryRoutes: MetadataRoute.Sitemap = countryPages.map((page: any) => ({
-    url: `${baseUrl}/study-in/${page.slug?.toLowerCase()}`,
+    url: `${baseUrl}/study-in-${page.slug?.toLowerCase()}`,
     lastModified: page.updatedAt ? new Date(page.updatedAt) : new Date(),
   }));
 
