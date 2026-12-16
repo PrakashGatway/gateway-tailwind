@@ -1,4 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
+import { revalidateTag } from "next/cache";
+import { PUBLIC_BANNERS_TAG } from "@/lib/public-banners";
 import { ObjectId } from "mongodb";
 import { getCurrentAdmin } from "@/lib/admin/session";
 import { cancelImageDeletion, getBannerCollection, parseBannerInput, processImageDeletion, queueImageDeletion, serializeBanner } from "@/lib/admin/banners";
@@ -75,6 +77,7 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
     const result = await collection.updateOne({ _id: id, imagePublicId: existing.imagePublicId }, { $set: updated });
     if (!result.matchedCount) throw new Error("Banner changed while editing");
     saved = true;
+    revalidateTag(PUBLIC_BANNERS_TAG, { expire: 0 });
     let cleanupPending = false;
     if (deletionTask && uploaded) {
       try { await processImageDeletion(deletionTask, existing.imagePublicId); }
@@ -103,6 +106,7 @@ export async function DELETE(request: NextRequest, { params }: { params: Promise
   try {
     const result = await collection.deleteOne({ _id: id, imagePublicId: existing.imagePublicId });
     if (!result.deletedCount) throw new Error("Banner changed before deletion");
+    revalidateTag(PUBLIC_BANNERS_TAG, { expire: 0 });
   } catch (error) {
     await cancelImageDeletion(task).catch((cleanupError) => console.error("Could not cancel banner cleanup task", cleanupError));
     return NextResponse.json({ error: error instanceof Error ? error.message : "Could not delete banner" }, { status: 409, headers: noStore });

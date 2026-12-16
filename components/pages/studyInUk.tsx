@@ -481,16 +481,16 @@ const StudyInUk = ({
   return (
     <>
       {/* Hero Section */}
-      <section className="bg-pink-100 pt-8 py-1 flex items-center relative overflow-hidden">
+      <section className="bg-pink-100 pt-10 pb-1 flex items-center relative overflow-hidden">
         <div className="max-w-7xl mx-auto px-4 py-12 relative z-10">
           <div className="flex flex-col lg:flex-row items-center justify-between gap-8 lg:gap-12">
-            <div className="space-y-4 w-full items-start lg:w-[62%]">
+            <div className="space-y-3 w-full items-start lg:w-[62%]">
               <div className="">
-                <h1 className="text-3xl lg:text-5xl xl:text-[2.6rem] font-bold text-black !leading-[1.3]">
+                <h1 className="text-3xl lg:text-5xl xl:text-[2.6rem] font-bold text-black !leading-[1]">
                   {highlightText(content?.title) || content?.title}
                 </h1>
                 <div
-                  className="text-base lg:text-lg text-justify leading-relaxed mt-4"
+                  className="text-base lg:text-lg text-justify leading-relaxed mt-3"
                   style={{
                     color: "rgba(0, 0, 0, 0.9)",
                     textShadow: "0 2px 8px rgba(255, 255, 255, 0.6)",
@@ -502,48 +502,48 @@ const StudyInUk = ({
                   }}
                 />
               </div>
-              <div className="flex flex-wrap gap-2 text-sm">
+              <div className="flex flex-wrap gap-1 text-xs">
                 {content?.sections?.[0]?.content?.points?.map(
                   (item: any, i: number) => (
                     <div
                       key={i}
-                      className="px-4 py-1.5 flex rounded-full border bg-white/50 backdrop-blur-sm shadow border-1 border-gray-300 hover:shadow-md transition"
+                      className="px-2 py-1.5 flex rounded-full border bg-white/50 backdrop-blur-sm shadow border-1 border-gray-300 hover:shadow-md transition"
                     >
-                      <p className="font-semibold">{item?.content}</p>
+                      <p className="font-medium">{item?.content}</p>
                     </div>
                   ),
                 )}
               </div>
-              <div className="grid grid-cols-3 md:grid-cols-4 gap-2 md:gap-4 pt-4 flex-wrap">
+              <div className="grid w-full grid-cols-3 gap-1.5 pt-4 sm:gap-3 md:grid-cols-4 md:gap-4">
                 {stats[0] && (
-                  <div className="border-2 border-red-300 rounded-[20px] px-3 py-2 min-w-[120px] sm:min-w-[140px] text-center flex-shrink-0">
-                    <h3 className="text-xl sm:text-2xl md:text-3xl text-black font-semibold mb-1">
+                  <div className="min-w-0 rounded-xl border-2 border-red-300 px-1 py-2 text-center sm:rounded-[20px] sm:px-3">
+                    <h3 className="mb-1 text-[clamp(0.95rem,5vw,1.5rem)] font-semibold text-black leading-tight md:text-3xl">
                       <CounterUp end={stats[0]?.value} />
                       <span className="text-red-600"></span>
                     </h3>
-                    <p className="text-black font-semibold text-xs mb-0">
+                    <p className="mb-0 text-[11px] font-semibold leading-tight text-black sm:text-xs">
                       Students Placed
                     </p>
                   </div>
                 )}
                 {stats[1] && (
-                  <div className="border-2 border-red-300 rounded-[20px] px-3 py-2 min-w-[120px] sm:min-w-[140px] text-center flex-shrink-0">
-                    <h3 className="text-xl sm:text-2xl md:text-3xl text-black font-semibold mb-1">
+                  <div className="min-w-0 rounded-xl border-2 border-red-300 px-1 py-2 text-center sm:rounded-[20px] sm:px-3">
+                    <h3 className="mb-1 text-[clamp(0.95rem,5vw,1.5rem)] font-semibold text-black leading-tight md:text-3xl">
                       <CounterUp end={stats[1]?.value} />
                       <span className="text-red-600"></span>
                     </h3>
-                    <p className="text-black font-semibold text-xs mb-0">
+                    <p className="mb-0 text-[11px] font-semibold leading-tight text-black sm:text-xs">
                       Universities
                     </p>
                   </div>
                 )}
                 {stats[2] && (
-                  <div className="border-2 border-red-300 rounded-[20px] px-3 py-2 min-w-[120px] sm:min-w-[140px] text-center flex-shrink-0">
-                    <h3 className="text-xl sm:text-2xl md:text-3xl text-black font-semibold mb-1">
+                  <div className="min-w-0 rounded-xl border-2 border-red-300 px-1 py-2 text-center sm:rounded-[20px] sm:px-3">
+                    <h3 className="mb-1 text-[clamp(0.95rem,5vw,1.5rem)] font-semibold text-black leading-tight md:text-3xl">
                       <CounterUp end={stats[2]?.value} />
                       <span className="text-red-600"></span>
                     </h3>
-                    <p className="text-black font-semibold text-xs mb-0">
+                    <p className="mb-0 text-[11px] font-semibold leading-tight text-black sm:text-xs">
                       Cities
                     </p>
                   </div>

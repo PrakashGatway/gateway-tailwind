@@ -3,6 +3,8 @@ import { ObjectId } from "mongodb";
 import { getCurrentAdmin } from "@/lib/admin/session";
 import { getBannerCollection, parseBannerInput, retryPendingImageDeletions, serializeBanner } from "@/lib/admin/banners";
 import { destroyPopupBanner, uploadPopupBanner } from "@/lib/cloudinary";
+import { revalidateTag } from "next/cache";
+import { PUBLIC_BANNERS_TAG } from "@/lib/public-banners";
 
 export const runtime = "nodejs";
 const noStore = { "Cache-Control": "no-store" };
@@ -47,6 +49,7 @@ export async function POST(request: NextRequest) {
     const now = new Date();
     const record = { _id: new ObjectId(), ...input, ...uploaded, createdAt: now, updatedAt: now };
     await (await getBannerCollection()).insertOne(record);
+    revalidateTag(PUBLIC_BANNERS_TAG, { expire: 0 });
     return NextResponse.json({ banner: serializeBanner(record) }, { status: 201, headers: noStore });
   } catch (error) {
     if (uploaded) await destroyPopupBanner(uploaded.imagePublicId).catch((cleanupError) => console.error("Could not clean failed banner upload", cleanupError));

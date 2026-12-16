@@ -19,11 +19,24 @@ export type BannerPopup = {
   priority: number;
 };
 
-export async function fetchBannerPopups(): Promise<BannerPopup[]> {
-  const response = await fetch("/api/banner-popups", { cache: "no-store" });
-  if (!response.ok) throw new Error("Could not load banner popups");
-  const data = await response.json();
-  return Array.isArray(data.banners) ? data.banners : [];
+let bannerRequest: Promise<BannerPopup[]> | undefined;
+let bannerExpiresAt = 0;
+
+export function fetchBannerPopups(): Promise<BannerPopup[]> {
+  if (bannerRequest && Date.now() < bannerExpiresAt) return bannerRequest;
+  bannerExpiresAt = Date.now() + 60_000;
+  bannerRequest = fetch("/api/banner-popups", { cache: "no-store" })
+    .then(async (response) => {
+      if (!response.ok) throw new Error("Could not load banner popups");
+      const data = await response.json();
+      return Array.isArray(data.banners) ? data.banners : [];
+    })
+    .catch((error) => {
+      bannerRequest = undefined;
+      bannerExpiresAt = 0;
+      throw error;
+    });
+  return bannerRequest;
 }
 
 function targetMatches(pathname: string, target: BannerTarget) {

@@ -221,7 +221,9 @@ export default function AuthorPage({ initialData, latestArticles }) {
                                                             {/* Image */}
                                                             <div className="md:w-[180px] flex-shrink-0 flex items-center justify-center bg-white">
                                                                 <img
-                                                                    src={`${constant.REACT_APP_URL}/api/uploads/${blog.image}`}
+                                                                    src={typeof blog.image === "string" && blog.image.startsWith("https://")
+                                                                        ? blog.image
+                                                                        : `${constant.REACT_APP_URL}/api/uploads/${blog.image}`}
                                                                     alt={blog.blogTitle}
                                                                     className="w-full h-100 object-cover group-hover:scale-105 transition-transform duration-500"
                                                                 />

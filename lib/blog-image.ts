@@ -21,17 +21,9 @@ export function cloudinaryCardImage(source: string, width: number) {
 
     const prefix = url.pathname.slice(0, markerIndex + marker.length);
     const segments = url.pathname.slice(markerIndex + marker.length).split("/");
-    // Replace transformations already attached by the API, then request the
-    // exact 16:10 crop used by the card.
-    while (
-      segments.length > 1 &&
-      /^(?:[a-z]{1,3}_[^/,]+)(?:,[a-z]{1,3}_[^/,]+)*$/i.test(segments[0])
-    ) {
-      segments.shift();
-    }
     if (!segments.length) return null;
-    const height = "300";
-    url.pathname = `${prefix}c_fill,g_auto,h_${height},q_auto,f_auto/${segments.join("/")}`;
+    // Preserve existing source transformations and aspect ratio.
+    url.pathname = `${prefix}c_limit,w_${width},q_100/${segments.join("/")}`;
     return url.toString();
   } catch {
     return null;
@@ -51,9 +43,8 @@ export function cloudinaryDetailImage(source: string, width: number) {
     if (markerIndex < 0) return null;
     const prefix = url.pathname.slice(0, markerIndex + marker.length);
     const segments = url.pathname.slice(markerIndex + marker.length).split("/");
-    while (segments.length > 1 && /^(?:[a-z]{1,3}_[^/,]+)(?:,[a-z]{1,3}_[^/,]+)*$/i.test(segments[0])) segments.shift();
     if (!segments.length) return null;
-    url.pathname = `${prefix}c_limit,w_${width},q_90,f_auto,dpr_auto/${segments.join("/")}`;
+    url.pathname = `${prefix}c_limit,w_${width},q_100/${segments.join("/")}`;
     return url.toString();
   } catch {
     return null;

@@ -5,7 +5,9 @@ import { redirect } from "next/navigation";
 import { cache } from "react";
 
 const getBlogBySlug = cache(async (slug) => {
-  const res = await fetch(`https://api.gatewayabroadeducations.com/api/v1/blog/${slug}`);
+  const res = await fetch(`https://api.gatewayabroadeducations.com/api/v1/blog/${encodeURIComponent(slug)}`, {
+    next: { revalidate: 3600 },
+  });
   if (!res.ok) throw new Error(`Failed to fetch blog: ${res.status}`);
   return (await res.json())?.data?.blog;
 });
@@ -88,7 +90,7 @@ export async function generateMetadata({ params }) {
   }
 }
 
-export const dynamic = "force-dynamic";
+export const revalidate = 3600;
 
 
 export default async function SingleBlog({ params }) {
@@ -98,7 +100,9 @@ export default async function SingleBlog({ params }) {
     // Fetch current blog data
     const [blogData, allBlogsRes] = await Promise.all([
       getBlogBySlug(slug),
-      fetch("https://api.gatewayabroadeducations.com/api/v1/blog?limit=5"),
+      fetch("https://api.gatewayabroadeducations.com/api/v1/blog?limit=5", {
+        next: { revalidate: 3600 },
+      }),
     ]);
 
 

@@ -2,7 +2,6 @@ import React, { useState, useEffect } from 'react';
 import { motion, useAnimation, useInView } from 'framer-motion';
 import { Target, FileText, Building2, FileCheck, Plane, MessageCircle, PlaneIcon } from 'lucide-react';
 import * as Icons from 'lucide-react';
-import Index from './home/HomePage';
 import Link from 'next/link';
 
 

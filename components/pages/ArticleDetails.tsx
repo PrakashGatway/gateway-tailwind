@@ -306,12 +306,14 @@ export default function ArticleClient({
                 {/* Article Image */}
                 <div className="mb-8 overflow-hidden bg-rose-50">
                   <img
-                    className="aspect-[16/10] w-full object-cover"
+                    className="block h-auto w-full"
                     src={coverImage}
                     srcSet={cloudinaryCardImage(coverSource, 800) ? [800, 1200, 1600].map((width) => `${cloudinaryCardImage(coverSource, width)} ${width}w`).join(", ") : undefined}
                     sizes="(min-width: 1024px) 850px, 100vw"
                     alt={article.coverImageAlt || article.title}
                     loading="eager"
+                    fetchPriority="high"
+                    decoding="async"
                     onError={(event) => {
                       const image = event.currentTarget;
                       if (image.dataset.fallback) return;

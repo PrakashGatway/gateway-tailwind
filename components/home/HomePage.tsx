@@ -1,29 +1,17 @@
 "use client";
 
-import { useRef, useState, useEffect, useCallback } from "react";
+import { useRef, useState, useEffect } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import dynamic from "next/dynamic";
 import { useForm } from "react-hook-form";
 import { useKeenSlider } from "keen-slider/react";
+import { visibleAutoplay } from "@/lib/slider-autoplay";
 import "keen-slider/keen-slider.min.css";
 import PageServices from "@/services/PageServices";
 import { constant } from "@/constant/index.constant.js";
 import HeroSection from "../hero-section";
-import AboutSection from "../about-section";
-
-import TestPreparation from "../TestPreparationSection";
-// import { useGlobal } from '@/hooks/AppStateContext';
-import StudentRankSection from "./StudentSlider";
 import Image from "next/image";
-import BlogCard from "../pages/usable components/BlogCard";
 import axiosInstance, { baseUrl } from "@/services/axiosInstance";
-import BlogNew from "../blognew";
-import ContactForm from "../pages/UkForm";
-import { ProcessStep } from "../ukpageComponent/whyStudyin";
-import UniversitySliderClient from "../universityslider";
-import DestinationsSection from "./DestinationSection";
-import StudyAbroadProcess from "../studyAbroadprocess";
-import StudentScoresSection from "./studentScoreSection";
 import {
   ArrowUpDown,
   BadgeDollarSign,
@@ -45,12 +33,20 @@ import {
   Warehouse,
   type LucideIcon,
 } from "lucide-react";
-import ctasection from "./ctaSection";
-import LandingPage from "./ctaSection";
-import FAQSection from "./FaqSection";
-import { SingleSlider } from "../pages/partnerSlider";
-import About from "./AboutSection";
 import DynamicCounsellingForm from "./dynamiccounsellingform";
+
+// Keep the hero and counselling form available immediately. Split the sections
+// below them into their own chunks while retaining server rendering for SEO.
+const SingleSlider = dynamic(() => import("../pages/partnerSlider").then((m) => m.SingleSlider));
+const About = dynamic(() => import("./AboutSection"));
+const DestinationsSection = dynamic(() => import("./DestinationSection"));
+const StudyAbroadProcess = dynamic(() => import("../studyAbroadprocess"));
+const StudentScoresSection = dynamic(() => import("./studentScoreSection"));
+const LandingPage = dynamic(() => import("./ctaSection"));
+const TestPreparation = dynamic(() => import("../TestPreparationSection"));
+const ContactForm = dynamic(() => import("../pages/UkForm"));
+const BlogNew = dynamic(() => import("../blognew"));
+const FAQSection = dynamic(() => import("./FaqSection"));
 
 const homeIcons: Record<string, LucideIcon> = {
   ArrowUpDown,
@@ -101,12 +97,10 @@ function Index({
   studentHome: slider2,
   faq: faqdata,
 }: any) {
-  const router = useRouter();
   const [blogData, setBlogData] = useState([]);
   const [video, setVideo] = useState([]);
   const [sliderData, setSliderData] = useState([]);
   const [studentData, setStudentData] = useState([]);
-  const [loading, setLoading] = useState(false);
 
   // const { homePage: homePageDetails, course: CourseData, aboutPage: aboutPageData, testimonials: testimonials, youtubeVideo: videoStudednt, studentSlider: slider, studentHome: slider2 } = useGlobal();
 
@@ -132,40 +126,7 @@ function Index({
       drag: false, // Disable drag since you want autoplay
     },
     // Add the autoplay plugin
-    [
-      (slider) => {
-        let timeout;
-        let mouseOver = false;
-
-        function clearNextTimeout() {
-          if (timeout) {
-            clearTimeout(timeout);
-          }
-        }
-
-        function nextTimeout() {
-          if (mouseOver) return;
-          timeout = setTimeout(() => {
-            slider.next();
-          }, 2000); // 2 seconds as per your comment
-        }
-
-        slider.on("created", () => {
-          slider.container.addEventListener("mouseover", () => {
-            mouseOver = true;
-            clearNextTimeout();
-          });
-          slider.container.addEventListener("mouseout", () => {
-            mouseOver = false;
-            nextTimeout();
-          });
-          nextTimeout();
-        });
-        slider.on("dragStarted", clearNextTimeout);
-        slider.on("animationEnded", nextTimeout);
-        slider.on("updated", nextTimeout);
-      },
-    ],
+    [visibleAutoplay(2000)],
   );
 
   const contactNumber = "+91-8302092630";
@@ -272,40 +233,7 @@ function Index({
       },
     },
     // Add the autoplay plugin as a separate plugin
-    [
-      (slider) => {
-        let timeout;
-        let mouseOver = false;
-
-        function clearNextTimeout() {
-          if (timeout) {
-            clearTimeout(timeout);
-          }
-        }
-
-        function nextTimeout() {
-          if (mouseOver) return;
-          timeout = setTimeout(() => {
-            slider.next();
-          }, 2000);
-        }
-
-        slider.on("created", () => {
-          slider.container.addEventListener("mouseover", () => {
-            mouseOver = true;
-            clearNextTimeout();
-          });
-          slider.container.addEventListener("mouseout", () => {
-            mouseOver = false;
-            nextTimeout();
-          });
-          nextTimeout();
-        });
-        slider.on("dragStarted", clearNextTimeout);
-        slider.on("animationEnded", nextTimeout);
-        slider.on("updated", nextTimeout);
-      },
-    ],
+    [visibleAutoplay(2000)],
   );
 
   // Keen Slider for YouTube videos with built-in autoplay plugin
@@ -326,40 +254,7 @@ function Index({
       },
     },
     // Add the autoplay plugin
-    [
-      (slider) => {
-        let timeout;
-        let mouseOver = false;
-
-        function clearNextTimeout() {
-          if (timeout) {
-            clearTimeout(timeout);
-          }
-        }
-
-        function nextTimeout() {
-          if (mouseOver) return;
-          timeout = setTimeout(() => {
-            slider.next();
-          }, 4000); // 4 seconds as per your comment
-        }
-
-        slider.on("created", () => {
-          slider.container.addEventListener("mouseover", () => {
-            mouseOver = true;
-            clearNextTimeout();
-          });
-          slider.container.addEventListener("mouseout", () => {
-            mouseOver = false;
-            nextTimeout();
-          });
-          nextTimeout();
-        });
-        slider.on("dragStarted", clearNextTimeout);
-        slider.on("animationEnded", nextTimeout);
-        slider.on("updated", nextTimeout);
-      },
-    ],
+    [visibleAutoplay(4000)],
   );
 
   // Keen Slider for blogs with navigation
@@ -471,67 +366,6 @@ function Index({
       setStudentData(slider2?.media);
     }
   }, [slider, slider2, videoStudednt]);
-
-  const {
-    register: registerRegister,
-    handleSubmit: handleSubmitRegister,
-    formState: { errors: registerErrors },
-    reset: resetRegisterForm,
-  } = useForm({
-    defaultValues: {
-      name: "",
-      email: "",
-      mobile: "",
-      studyDestination: "", // Default to empty string or a specific option if needed
-      query: "",
-    },
-  });
-
-  const handleUpdate = async (data) => {
-    const { name, email, mobile, studyDestination, query } = data;
-
-    const rawSource =
-      new URLSearchParams(window.location.search)
-        .get("utm_source")
-        ?.toLowerCase() || "website";
-
-    let finalSource = "website";
-
-    if (["google", "googleads", "adwords"].includes(rawSource)) {
-      finalSource = "googleAds";
-    } else if (["meta", "instagram", "ig", "facebookads"].includes(rawSource)) {
-      finalSource = "facebook";
-    } else if (rawSource === "facebook") {
-      finalSource = "facebook";
-    }
-
-    try {
-      setLoading(true);
-
-      let response = await axiosInstance.post("/leads", {
-        fullName: name,
-        email,
-        phone: mobile,
-
-        // 🔥 UTM SOURCE HERE
-        source: rawSource, // instagram | facebook | google | website
-
-        coursePreference: studyDestination,
-        extraDetails: {
-          message: query,
-        },
-      });
-
-      if (response.data.success) {
-        resetRegisterForm();
-        router.push("/thank-you");
-      }
-    } catch (error) {
-      console.error(error);
-    } finally {
-      setLoading(false);
-    }
-  };
 
   const {
     register: registerPartner,
@@ -662,7 +496,7 @@ function Index({
                                   alt={s.imageAlt ? s.imageAlt : "student image"}
                                   width={300}
                                   height={300}
-                                  priority={index === 0}
+                                  loading="lazy"
                                   className="w-full h-auto object-contain"
                                 />
                               </div>

@@ -110,12 +110,12 @@ const Header = ({ countries = [], courses = [] }: { countries?: any[]; courses?:
     <header
       className={`fixed w-full top-0 left-0 right-0 z-50 transition-all duration-500 ${
         isScrolled || isMenuOpen
-          ? "bg-white/95 dark:bg-slate-900/95 backdrop-blur-md shadow-lg py-2.5"
-          : "header-gradient dark:bg-slate-900/20 backdrop-blur-sm py-3 sm:py-2"
+          ? "bg-white/95 dark:bg-slate-900/95 backdrop-blur-md shadow-lg py-2 sm:py-2.5"
+          : "header-gradient dark:bg-slate-900/20 backdrop-blur-sm py-2 sm:py-2"
       }`}
     >
       <div className="mx-auto px-2 lg:px-4 max-w-7xl">
-        <div className="flex items-center justify-between h-16">
+        <div className="flex h-12 items-center justify-between sm:h-16">
           {/* Logo */}
           <Link
             href="/"
@@ -126,7 +126,7 @@ const Header = ({ countries = [], courses = [] }: { countries?: any[]; courses?:
               alt="Company Logo"
               width={120}
               height={30}
-              className="w-[100px] sm:w-[130px] md:w-[150px] lg:w-[200px] h-8 sm:h-10 md:h-12 lg:h-[60px] object-contain transition-all duration-300 group-hover:scale-105"
+              className="w-[140px] sm:w-[150px] md:w-[150px] lg:w-[200px] h-10 sm:h-11 md:h-12 lg:h-[60px] object-contain transition-all duration-300 group-hover:scale-105"
               priority
             />
           </Link>

@@ -8,7 +8,7 @@ import { FaWhatsapp } from "react-icons/fa6";
 import { getWhatsAppMessage, getWhatsAppTeaser } from "@/lib/whatsapp-message";
 
 const WHATSAPP_NUMBER = "918302092630";
-const PILL_SPRING = { type: "spring" as const, stiffness: 320, damping: 30, mass: 0.8 };
+const HOVER_TRANSITION = { type: "tween" as const, duration: 0.32, ease: "easeInOut" as const };
 
 export default function ContactDock() {
   const pathname = usePathname() || "/";
@@ -23,7 +23,7 @@ export default function ContactDock() {
   const whatsappExpanded = showGreeting || whatsappActive;
   const pillTransition = reduceMotion
     ? { duration: 0 }
-    : { width: PILL_SPRING, boxShadow: { duration: 0.25 } };
+    : { width: HOVER_TRANSITION, boxShadow: HOVER_TRANSITION };
 
   useEffect(() => {
     setShowGreeting(true);
@@ -42,7 +42,7 @@ export default function ContactDock() {
   };
 
   return (
-    <div className="fixed bottom-24 right-0 z-[60] flex flex-col items-end gap-2 md:bottom-auto md:top-1/2 md:-translate-y-1/2 md:gap-3" aria-label="Contact options">
+    <div className="fixed bottom-24 right-3 z-[60] flex flex-col items-end gap-2 md:bottom-auto md:right-4 md:top-1/2 md:-translate-y-1/2 md:gap-3" aria-label="Contact options">
       <AnimatePresence mode="wait">
         {showGreeting && (
           <motion.div
@@ -53,7 +53,7 @@ export default function ContactDock() {
             animate={{ opacity: 1, x: 0, scale: 1 }}
             exit={{ opacity: 0, x: 12, scale: 0.96 }}
             transition={reduceMotion ? { duration: 0 } : { type: "spring", stiffness: 280, damping: 25 }}
-            className="pointer-events-none absolute -top-20 right-3 w-52 rounded-2xl border border-green-100 bg-white px-4 py-3 text-slate-800 shadow-[0_14px_35px_rgba(15,23,42,0.18)] md:right-4 md:w-56"
+            className="pointer-events-none absolute -top-20 right-3 w-52 rounded-2xl border border-emerald-100 bg-gradient-to-br from-white to-emerald-50 px-4 py-3 text-slate-800 shadow-[0_10px_30px_rgba(15,23,42,0.14)] md:right-4 md:w-56"
           >
             <p className="text-sm font-bold text-[#128C7E]">Hi! Connect with us 👋</p>
             <p className="mt-1 text-xs leading-5 text-slate-600">{teaser}</p>
@@ -63,6 +63,7 @@ export default function ContactDock() {
 
       <motion.button
         type="button"
+        tabIndex={0}
         onClick={handleGetInTouch}
         onMouseEnter={() => setContactActive(true)}
         onMouseLeave={() => setContactActive(false)}
@@ -71,29 +72,29 @@ export default function ContactDock() {
         aria-label="Get in touch with Gateway Abroad"
         initial={{ width: 56 }}
         animate={{
-          width: contactActive ? 208 : 56,
+          width: contactActive ? "var(--contact-expanded-width)" : "var(--contact-size)",
           boxShadow: contactActive
             ? "0 12px 32px rgba(183,15,45,0.45)"
             : "0 8px 24px rgba(183,15,45,0.30)",
         }}
         transition={pillTransition}
         whileTap={reduceMotion ? undefined : { scale: 0.97 }}
-        className="flex h-14 items-center overflow-hidden rounded-l-full bg-gradient-to-r from-[#b70f2d] to-[#df2c4c] text-white focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-red-200"
+        className="flex h-11 items-center overflow-hidden rounded-full border border-[#ff8192]/60 bg-gradient-to-br from-[#f64f65] via-[#d7193f] to-[#920b2c] text-white shadow-inner [--contact-size:44px] [--contact-expanded-width:178px] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-red-200 md:h-14 md:[--contact-size:56px] md:[--contact-expanded-width:208px]"
       >
         <motion.span
           aria-hidden="true"
           animate={{ scale: contactActive ? 1.1 : 1, rotate: contactActive ? -6 : 0 }}
-          transition={reduceMotion ? { duration: 0 } : PILL_SPRING}
-          className="flex h-14 w-14 shrink-0 items-center justify-center"
+          transition={reduceMotion ? { duration: 0 } : HOVER_TRANSITION}
+          className="flex h-11 w-11 shrink-0 items-center justify-center md:h-14 md:w-14"
         >
-          <Mail className="h-6 w-6" strokeWidth={2.2} />
+          <Mail className="h-5 w-5 md:h-6 md:w-6" strokeWidth={2.2} />
         </motion.span>
         <motion.span
           aria-hidden={!contactActive}
           initial={false}
           animate={{ opacity: contactActive ? 1 : 0, x: contactActive ? 0 : 12 }}
-          transition={reduceMotion ? { duration: 0 } : { duration: 0.22, delay: contactActive ? 0.08 : 0 }}
-          className="whitespace-nowrap pr-5 text-sm font-semibold"
+          transition={reduceMotion ? { duration: 0 } : { ...HOVER_TRANSITION, delay: contactActive ? 0.04 : 0 }}
+          className="whitespace-nowrap pr-4 text-xs font-semibold md:pr-5 md:text-sm"
         >
           Get in touch
         </motion.span>
@@ -101,6 +102,7 @@ export default function ContactDock() {
 
       <motion.a
         href={whatsappHref}
+        tabIndex={0}
         data-track-label="WhatsApp floating contact"
         target="_blank"
         rel="noopener noreferrer"
@@ -112,29 +114,29 @@ export default function ContactDock() {
         title="Chat on WhatsApp"
         initial={{ width: 56 }}
         animate={{
-          width: whatsappExpanded ? 224 : 56,
+          width: whatsappExpanded ? "var(--whatsapp-expanded-width)" : "var(--contact-size)",
           boxShadow: whatsappExpanded
             ? "0 12px 32px rgba(18,140,126,0.5)"
             : "0 8px 24px rgba(18,140,126,0.35)",
         }}
         transition={pillTransition}
         whileTap={reduceMotion ? undefined : { scale: 0.97 }}
-        className="flex h-14 items-center overflow-hidden rounded-l-full bg-gradient-to-r from-[#128C7E] to-[#25D366] text-white focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-green-200"
+        className="flex h-11 items-center overflow-hidden rounded-full border border-[#5be4a3]/60 bg-gradient-to-br from-[#16a875] via-[#087f5b] to-[#075e54] text-white shadow-inner [--contact-size:44px] [--whatsapp-expanded-width:194px] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-green-200 md:h-14 md:[--contact-size:56px] md:[--whatsapp-expanded-width:224px]"
       >
         <motion.span
           aria-hidden="true"
           animate={{ scale: whatsappExpanded ? 1.08 : 1, rotate: whatsappExpanded ? -5 : 0 }}
-          transition={reduceMotion ? { duration: 0 } : PILL_SPRING}
-          className="flex h-14 w-14 shrink-0 items-center justify-center"
+          transition={reduceMotion ? { duration: 0 } : HOVER_TRANSITION}
+          className="flex h-11 w-11 shrink-0 items-center justify-center md:h-14 md:w-14"
         >
-          <FaWhatsapp className="h-8 w-8" />
+          <FaWhatsapp className="h-6 w-6 md:h-8 md:w-8" />
         </motion.span>
         <motion.span
           aria-hidden={!whatsappExpanded}
           initial={false}
           animate={{ opacity: whatsappExpanded ? 1 : 0, x: whatsappExpanded ? 0 : 12 }}
-          transition={reduceMotion ? { duration: 0 } : { duration: 0.24, delay: whatsappExpanded ? 0.1 : 0 }}
-          className="whitespace-nowrap pr-5 text-sm font-semibold"
+          transition={reduceMotion ? { duration: 0 } : { ...HOVER_TRANSITION, delay: whatsappExpanded ? 0.04 : 0 }}
+          className="whitespace-nowrap pr-4 text-xs font-semibold md:pr-5 md:text-sm"
         >
           Chat on WhatsApp
         </motion.span>

@@ -7,14 +7,19 @@ export default function UniversitySliderClient() {
   const sliderRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
+  let disposed = false;
+  let instance: { destroy: () => void } | undefined;
   const initSlider = async () => {
     const KeenSlider = (await import("keen-slider")).default;
 
-    if (!sliderRef.current) return;
+    if (disposed || !sliderRef.current) return;
 
     // ✅ MARQUEE PLUGIN
     const marquee = (slider: any) => {
-      let raf: number;
+      let raf: number | undefined;
+      let observer: IntersectionObserver | undefined;
+      let visible = false;
+      let media: MediaQueryList | undefined;
       const speed = 0.0008; // ⭐ control speed here
 
       const move = () => {
@@ -24,12 +29,33 @@ export default function UniversitySliderClient() {
         raf = requestAnimationFrame(move);
       };
 
+      const update = () => {
+        if (raf !== undefined) cancelAnimationFrame(raf);
+        raf = undefined;
+        if (visible && !document.hidden && !media?.matches) raf = requestAnimationFrame(move);
+      };
+
       slider.on("created", () => {
-        raf = requestAnimationFrame(move);
+        media = window.matchMedia("(prefers-reduced-motion: reduce)");
+        media.addEventListener("change", update);
+        document.addEventListener("visibilitychange", update);
+        if ("IntersectionObserver" in window) {
+          observer = new IntersectionObserver(([entry]) => {
+            visible = entry.isIntersecting;
+            update();
+          });
+          observer.observe(slider.container);
+        } else {
+          visible = true;
+          update();
+        }
       });
 
       slider.on("destroyed", () => {
-        cancelAnimationFrame(raf);
+        if (raf !== undefined) cancelAnimationFrame(raf);
+        observer?.disconnect();
+        media?.removeEventListener("change", update);
+        document.removeEventListener("visibilitychange", update);
       });
     };
 
@@ -59,10 +85,14 @@ export default function UniversitySliderClient() {
       [marquee]
     );
 
-    return () => slider.destroy();
+    instance = slider;
   };
 
   initSlider();
+  return () => {
+    disposed = true;
+    instance?.destroy();
+  };
 }, []);
 
   const universitie = [

@@ -85,10 +85,11 @@ export default function BlogCard({
   <img
     src={cloudinary || source}
     srcSet={srcSet}
+    sizes="(min-width: 1280px) 33vw, (min-width: 768px) 50vw, 100vw"
     alt={blog?.coverImageAlt || blog.blogTitle}
     loading="lazy"
     decoding="async"
-    className="object-contain w-full"
+    className="h-full w-full object-cover object-center"
     onError={(event) => {
       const image = event.currentTarget;
       if (image.dataset.fallback) return;

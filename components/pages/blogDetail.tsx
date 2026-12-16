@@ -462,6 +462,8 @@ export default function SingleBlogPage({
                       sizes="(min-width: 1024px) 850px, 100vw"
                       alt={blogData?.coverImageAlt || blogData?.blogTitle}
                       loading="eager"
+                      fetchPriority="high"
+                      decoding="async"
                       onError={(event) => {
                         const image = event.currentTarget;
                         if (image.dataset.fallback) return;
