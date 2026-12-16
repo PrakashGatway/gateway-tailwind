@@ -1,8 +1,12 @@
 // components/CompactCounsellingForm.jsx
 import React from "react";
 import { useForm } from "react-hook-form";
+import { useRouter } from "next/navigation";
+import axiosInstance from "@/services/axiosInstance";
 
-const CompactCounsellingForm = ({ onSubmit }) => {
+const CompactCounsellingForm = () => {
+  const router = useRouter();
+  const [submitError, setSubmitError] = React.useState("");
   const {
     register,
     handleSubmit,
@@ -49,16 +53,52 @@ const CompactCounsellingForm = ({ onSubmit }) => {
   };
 
   const handleFormSubmit = async (data) => {
+    setSubmitError("");
     try {
-      if (onSubmit) {
-        await onSubmit(data);
-      } else {
-        alert("Thank you! Our counsellor will contact you within 24 hours.");
+      const source =
+        new URLSearchParams(window.location.search)
+          .get("utm_source")
+          ?.toLowerCase() || "website";
+      const isStudyAbroad = data.service === "Study Abroad";
+      const response = await axiosInstance.post("/leads", {
+        fullName: data.fullName,
+        email: data.email,
+        phone: data.phone,
+        source,
+        coursePreference: isStudyAbroad
+          ? data.programLevel || "study-abroad"
+          : "test-preparation",
+        city: data.city || "",
+        extraDetails: {
+          type: isStudyAbroad ? "study-abroad-counselling" : "test-preparation",
+          service: data.service,
+          programLevel: data.programLevel || "",
+          preferredCountry: data.destinationCountry || "",
+          intake: data.intakeYear || "",
+          testType: data.testType || "",
+          targetScore: data.targetScore || "",
+          preferredTestDate: data.preferredTestDate || "",
+          englishTestScore: data.englishTestScore || "",
+          message: data.message || "",
+          agreeToContact: data.agreeToContact,
+        },
+      });
+
+      if (!response.data?.success) {
+        setSubmitError(
+          response.data?.message || "Submission failed. Please try again."
+        );
+        return;
       }
+
       reset();
+      router.push("/thank-you");
     } catch (error) {
       console.error("Submission failed:", error);
-      alert("Something went wrong. Please try again.");
+      setSubmitError(
+        error.response?.data?.message ||
+          "Something went wrong. Please try again."
+      );
     }
   };
 
@@ -412,6 +452,12 @@ const CompactCounsellingForm = ({ onSubmit }) => {
                 </>
               )}
             </button>
+
+            {submitError && (
+              <p role="alert" className="mt-3 text-center text-sm text-red-600">
+                {submitError}
+              </p>
+            )}
 
             <p className="text-sm text-gray-400 text-center mt-3">
               By submitting, you agree to our Terms of Service and Privacy

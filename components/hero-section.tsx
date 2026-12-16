@@ -57,7 +57,7 @@ const HeroSection = ({ type, title, description, image, content,alt }: any) => {
                 <div className="text-gray-600 text-base text-justify leading-relaxed max-w-3xl" dangerouslySetInnerHTML={{ __html: description }}></div>
               </div>
 
-              <div className="flex flex-col pb-10 sm:flex-row gap-4 animate-stagger-4">
+              <div className="flex flex-col pb-4 sm:flex-row gap-4 animate-stagger-4">
                 <Link href="" className="btn-primary inline-block text-center group ">
                   <span className="relative z-10" onClick={handleGetStarted}>
                     Get Free Counselling — 100% Free
