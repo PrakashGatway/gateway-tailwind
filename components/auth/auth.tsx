@@ -10,6 +10,7 @@ import Swal from "sweetalert2";
 import axiosInstance from "@/services/axiosInstance";
 import { useGlobal } from "@/hooks/AppStateContext";
 import { Turnstile } from "@marsidev/react-turnstile";
+import PhoneInput, { validateInternationalPhone } from "@/components/PhoneInput";
 
 type AuthMode = "email" | "register" | "otp" | "success";
 
@@ -39,7 +40,7 @@ export default function Auth({ toggleDrawer }: any) {
   //     }
   // }, [ReferalFromUrl]);
 
-  const validatePhone = (value: string) => /^[6-9]\d{9}$/.test(value);
+  const validatePhone = (value: string) => validateInternationalPhone(value) === true;
   const validateName = (value: string) => /^[A-Za-z ]{2,}$/.test(value);
   const validateEmail = (value: string) =>
     /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
@@ -121,7 +122,7 @@ export default function Auth({ toggleDrawer }: any) {
       newErrors.name = "Please enter a valid name (letters and spaces only).";
     }
     if (!validatePhone(formData.phoneNumber)) {
-      newErrors.phoneNumber = "Please enter a valid 10-digit phone number.";
+      newErrors.phoneNumber = "Please enter a valid phone number for the selected country.";
     }
 
     setErrors(newErrors);
@@ -383,20 +384,15 @@ export default function Auth({ toggleDrawer }: any) {
                         Phone Number
                       </Label>
                     </div>
-                    <Input
-                      id="phone"
-                      type="tel"
-                      placeholder="Enter your 10-digit phone number"
+                    <PhoneInput
+                      placeholder="Phone number"
                       value={formData.phoneNumber}
-                      onChange={(e) => {
-                        const value = e.target.value.replace(/\D/g, "");
+                      invalid={!!errors.phoneNumber}
+                      onChange={(value) => {
                         setFormData({ ...formData, phoneNumber: value });
                         if (errors.phoneNumber)
                           setErrors({ ...errors, phoneNumber: "" });
                       }}
-                      required
-                      maxLength={10}
-                      className="rounded-3xl border-2 border-gray-400 focus:border-red-500 w-full py-3 px-4 transition-colors"
                     />
                     {errors.phoneNumber && (
                       <p className="text-red-500 text-sm mt-2 flex items-center">

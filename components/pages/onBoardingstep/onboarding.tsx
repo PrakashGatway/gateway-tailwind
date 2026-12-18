@@ -1,11 +1,14 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Check, Search, MapPin, ChevronDown, User, Mail, Phone, Home, Globe, Loader2 } from "lucide-react";
 import { FormProvider, useForm, Controller } from "react-hook-form";
 import { ProgressBar } from "./progressBar";
 import axiosInstance from "@/services/axiosInstance";
+import FormPhoneInput from "@/components/FormPhoneInput";
+import { currentLeadRoute } from "@/lib/lead-route";
+import { useRouter } from "next/navigation";
 
 // --- Animation Variants ---
 const cardVariants = {
@@ -57,8 +60,10 @@ const NATIONALITIES = [
 
 // --- Form Default Values & Validation Schema ---
 const defaultValues = {
-  // Personal Info (Step 7)
-  
+  fullName: "",
+  email: "",
+  phone: "",
+  city: "",
 
   // Study Preferences
   countryInterested: "",
@@ -78,16 +83,41 @@ const defaultValues = {
 
 // Validation rules
 const validationRules = {
-  fullName: { required: "Full name is required", minLength: { value: 2, message: "Name must be at least 2 characters" } },
+  fullName: {
+    required: "Full name is required",
+    validate: (value: string) => {
+      const name = value.trim();
+      return (name.length >= 2 && name.length <= 100 && new RegExp("^[\\p{L}\\p{M} .'’-]+$", "u").test(name)) ||
+        "Enter a valid name using 2–100 letters";
+    },
+  },
   email: {
     required: "Email is required",
-    pattern: { value: /^[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}$/i, message: "Invalid email address" }
+    validate: (value: string) => {
+      const email = value.trim();
+      return (email.length <= 254 && /^[^\s@]+@[^\s@.]+(?:\.[^\s@.]+)+$/.test(email)) || "Enter a valid email address";
+    },
   },
   phone: {
     required: "Phone number is required",
     pattern: { value: /^\+?[\d\s\-\(\)]{10,}$/, message: "Please enter a valid phone number" }
   },
-  city: { required: "city is required" },
+  city: {
+    required: "Current address is required",
+    validate: (value: string) => (value.trim().length >= 2 && value.trim().length <= 200) || "Enter an address between 2 and 200 characters",
+  },
+  englishTestType: { validate: (value: string, values: { englishProficiency: string }) =>
+    values.englishProficiency !== "yes" || !!value || "Select an English test" },
+  ieltsScore: {
+    validate: (value: string, values: { englishTestType: string; englishProficiency: string }) => {
+      if (values.englishProficiency !== "yes") return true;
+      const score = Number(value);
+      const limits: Record<string, number> = { ielts: 9, toefl: 120, pte: 90, duolingo: 160 };
+      const max = limits[values.englishTestType] || 160;
+      const validStep = values.englishTestType === "ielts" ? Number.isInteger(score * 2) : Number.isInteger(score);
+      return (value !== "" && Number.isFinite(score) && validStep && score > 0 && score <= max) || `Enter a valid score up to ${max}`;
+    },
+  },
   currentCountry: { required: "Please select your country" },
   countryInterested: { required: "Please select a country" },
   studyPreference_major: { required: "Please select a field of study" },
@@ -98,9 +128,11 @@ const validationRules = {
 };
 
 export default function Onboarding() {
+  const router = useRouter();
   const [currentStep, setCurrentStep] = useState(0);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
+  const advancing = useRef(false);
   const totalSteps = 8;
 
   // --- React Hook Form Setup ---
@@ -109,7 +141,13 @@ export default function Onboarding() {
     mode: "onBlur",
   });
 
-  const { handleSubmit, watch, setValue, control, formState: { errors } } = methods;
+  const { handleSubmit, watch, setValue, control, register, clearErrors, formState: { errors } } = methods;
+
+  useEffect(() => {
+    register("countryInterested", validationRules.countryInterested);
+    register("studyLevel", validationRules.studyLevel);
+    register("englishProficiency", validationRules.englishProficiency);
+  }, [register]);
 
   // --- API Submission Handler using axiosInstance ---
   const onSubmit = async (data: typeof defaultValues) => {
@@ -126,26 +164,39 @@ export default function Onboarding() {
 } = data;
 
       const payload = {
-  fullName,
-  email,
+  fullName: fullName.trim(),
+  email: email.trim(),
   phone,
-  city,
+  city: city.trim(),
   source: "website",
   extraDetails: {
     type: "study abroad",
     ...restData, // ✅ only non-personal fields
+    currentRoute: currentLeadRoute(),
     submittedAt: new Date().toISOString(),
     userAgent: typeof navigator !== "undefined" ? navigator.userAgent : "",
   },
 };
-      const response = await axiosInstance.post("/leads",payload )
+      const response = await axiosInstance.post("/leads", payload);
+      if (!response.data?.success) {
+        throw new Error(response.data?.message || "Could not submit your study plan. Please try again.");
+      }
+      window.dispatchEvent(new CustomEvent("gateway:form-submitted", {
+        detail: { label: "Study abroad onboarding", fields: {
+          fullname: fullName, email, phone, city,
+          countryinterested: restData.countryInterested, studylevel: restData.studyLevel,
+          nationality: restData.nationality, major: restData.studyPreference_major,
+          specialization: restData.studyPreference_specialization,
+          englishproficiency: restData.englishProficiency, englishtesttype: restData.englishTestType,
+          ieltsscore: restData.ieltsScore,
+        } },
+      }));
        
 
       
 
 
-      // Proceed to success step
-      setCurrentStep(7);
+      router.push("/thank-you");
 
     } catch (error: any) {
       console.error("❌ Submission error:", error);
@@ -167,15 +218,18 @@ export default function Onboarding() {
   };
 
   const handleNext = async () => {
+    if (advancing.current) return;
+    advancing.current = true;
+    try {
     // Fields to validate per step
     const stepFields: Record<number, (keyof typeof defaultValues)[]> = {
       0: ["countryInterested"],
       1: ["studyPreference_major"],
       2: ["studyLevel"],
       3: ["nationality"],
-      4: ["englishProficiency"],
+      4: watch("englishProficiency") === "yes" ? ["englishProficiency", "englishTestType", "ieltsScore"] : ["englishProficiency"],
       5: ["financialFunds"],
-      6: ["fullName", "email", "phone", "address", "currentCountry"],
+      6: ["fullName", "email", "phone", "city"],
     };
 
     const fieldsToValidate = stepFields[currentStep] || [];
@@ -186,10 +240,15 @@ export default function Onboarding() {
     if (result && currentStep < totalSteps - 1) {
       // If on last form step (Personal Info), submit the form
       if (currentStep === 6) {
-        await handleSubmit(onSubmit)();
+        await handleSubmit(onSubmit, () => {
+          setSubmitError("Please check your details and try again.");
+        })();
       } else {
         setCurrentStep((prev) => prev + 1);
       }
+    }
+    } finally {
+      advancing.current = false;
     }
   };
 
@@ -282,7 +341,7 @@ export default function Onboarding() {
                       value={formField.value || ""}
                       className="w-full pl-9 pr-8 py-3 text-sm bg-transparent outline-none appearance-none rounded-xl text-gray-800 cursor-pointer"
                     >
-                      <option value="">Select {studyField.label}</option>  // ← Use studyField.label
+                      <option value="">Select {studyField.label}</option>
                       {studyField.options.map((opt, i) => (  // ← Use studyField.options
                         <option key={i} value={opt}>
                           {opt}
@@ -430,7 +489,14 @@ export default function Onboarding() {
               key={val}
               whileHover={{ scale: 1.02 }}
               whileTap={{ scale: 0.97 }}
-              onClick={() => setValue("englishProficiency", val, { shouldValidate: true, shouldDirty: true })}
+              onClick={() => {
+                setValue("englishProficiency", val, { shouldValidate: true, shouldDirty: true });
+                if (val === "no") {
+                  setValue("englishTestType", "");
+                  setValue("ieltsScore", "");
+                  clearErrors(["englishTestType", "ieltsScore"]);
+                }
+              }}
               className={`border-2 rounded-2xl py-5 text-sm font-semibold transition-all capitalize ${selected === val
                   ? "border-blue-600 bg-blue-50 text-blue-700 shadow-md"
                   : "border-gray-200 text-gray-500 hover:border-blue-300 bg-white"
@@ -458,6 +524,7 @@ export default function Onboarding() {
                 <Controller
                   name="englishTestType"
                   control={control}
+                  rules={validationRules.englishTestType}
                   render={({ field }) => (
                     <select
                       {...field}
@@ -471,6 +538,7 @@ export default function Onboarding() {
                     </select>
                   )}
                 />
+                {errors.englishTestType && <p className="mt-1 text-xs text-red-600">{errors.englishTestType.message}</p>}
               </div>
 
               <div>
@@ -478,18 +546,20 @@ export default function Onboarding() {
                 <Controller
                   name="ieltsScore"
                   control={control}
+                  rules={validationRules.ieltsScore}
                   render={({ field }) => (
                     <input
                       {...field}
                       type="number"
                       placeholder="e.g., 7.5"
-                      step="0.5"
-                      min="0"
-                      max="9"
+                      step={watch("englishTestType") === "ielts" ? "0.5" : "1"}
+                      min={watch("englishTestType") === "ielts" ? "0.5" : "1"}
+                      max={({ ielts: 9, toefl: 120, pte: 90, duolingo: 160 } as Record<string, number>)[watch("englishTestType")] || 160}
                       className="w-full border-2 border-gray-200 rounded-xl px-4 py-2 text-sm focus:border-blue-500 outline-none bg-white"
                     />
                   )}
                 />
+                {errors.ieltsScore && <p className="mt-1 text-xs text-red-600">{errors.ieltsScore.message}</p>}
               </div>
             </motion.div>
           )}
@@ -603,6 +673,10 @@ export default function Onboarding() {
                 <input
                   {...field}
                   type="text"
+                  autoComplete="name"
+                  maxLength={100}
+                  aria-label="Full name"
+                  aria-invalid={!!errors.fullName}
                   placeholder="John Doe"
                   className={`w-full pl-10 pr-4 py-3 border-2 rounded-xl outline-none transition-colors text-sm bg-white ${errors.fullName ? "border-red-300 focus:border-red-500" : "border-gray-200 focus:border-blue-500"
                     }`}
@@ -628,6 +702,10 @@ export default function Onboarding() {
                 <input
                   {...field}
                   type="email"
+                  autoComplete="email"
+                  maxLength={254}
+                  aria-label="Email address"
+                  aria-invalid={!!errors.email}
                   placeholder="john@example.com"
                   className={`w-full pl-10 pr-4 py-3 border-2 rounded-xl outline-none transition-colors text-sm bg-white ${errors.email ? "border-red-300 focus:border-red-500" : "border-gray-200 focus:border-blue-500"
                     }`}
@@ -644,26 +722,7 @@ export default function Onboarding() {
         {/* Phone */}
         <div className="space-y-1">
           <label className="text-xs font-semibold text-gray-500 ml-1">Phone Number</label>
-          <div className="relative">
-            <Controller
-              name="phone"
-              control={control}
-              rules={validationRules.phone}
-              render={({ field }) => (
-                <input
-                  {...field}
-                  type="tel"
-                  placeholder="+1 (555) 000-0000"
-                  className={`w-full pl-10 pr-4 py-3 border-2 rounded-xl outline-none transition-colors text-sm bg-white ${errors.phone ? "border-red-300 focus:border-red-500" : "border-gray-200 focus:border-blue-500"
-                    }`}
-                />
-              )}
-            />
-            <Phone className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
-          </div>
-          {errors.phone && (
-            <p className="text-xs text-red-500 ml-1">{errors.phone.message}</p>
-          )}
+          <FormPhoneInput control={control} name="phone" />
         </div>
 
         {/* Address */}
@@ -678,6 +737,10 @@ export default function Onboarding() {
                 <input
                   {...field}
                   type="text"
+                  autoComplete="street-address"
+                  maxLength={200}
+                  aria-label="Current address"
+                  aria-invalid={!!errors.city}
                   placeholder="123 Main St, City"
                   className={`w-full pl-10 pr-4 py-3 border-2 rounded-xl outline-none transition-colors text-sm bg-white ${errors.city ? "border-red-300 focus:border-red-500" : "border-gray-200 focus:border-blue-500"
                     }`}
@@ -749,7 +812,7 @@ export default function Onboarding() {
         </div>
       </div>
 
-      <button className="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-4 rounded-xl shadow-lg shadow-blue-200 transition-all transform active:scale-95">
+      <button type="button" onClick={() => window.location.assign("/study-abroad")} className="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-4 rounded-xl shadow-lg shadow-blue-200 transition-all transform active:scale-95">
         View My Universities
       </button>
     </div>
@@ -782,6 +845,7 @@ export default function Onboarding() {
           </div>
 
           {/* Content Area */}
+          <form data-track-form="Study abroad onboarding" data-track-manual onSubmit={(event) => { event.preventDefault(); if (!isSubmitting) void handleNext(); }}>
           <div className="px-8 pb-8 min-h-[400px]">
             <AnimatePresence mode="wait">
               <motion.div
@@ -813,7 +877,7 @@ export default function Onboarding() {
 
               <button
                 type="button"
-                onClick={handleNext}
+                onClick={() => void handleNext()}
                 disabled={isSubmitting}
                 className="px-8 py-2 bg-gray-900 text-white rounded-xl text-sm font-medium hover:bg-gray-800 transition-colors shadow-lg shadow-gray-200 disabled:opacity-70 disabled:cursor-not-allowed flex items-center gap-2"
               >
@@ -830,6 +894,7 @@ export default function Onboarding() {
               </button>
             </div>
           )}
+          </form>
         </div>
       </div>
     </FormProvider>

@@ -2,14 +2,16 @@
 
 import PageServices from '@/services/PageServices';
 import { useRouter } from 'next/navigation';
-import { useEffect } from 'react';
+import { useState } from 'react';
 import { useForm } from 'react-hook-form';
+import FormPhoneInput from '@/components/FormPhoneInput';
 
 export default function PartnerSection() {
   const {
     register,
+    control,
     handleSubmit,
-    formState: { errors },
+    formState: { errors, isSubmitting },
     reset,
   } = useForm({
     defaultValues: {
@@ -28,117 +30,33 @@ export default function PartnerSection() {
     },
   });
 
-  let router = useRouter()
+  const router = useRouter();
+  const [submitError, setSubmitError] = useState("");
 
-  const handleUpdate2 = async (data) => { // 'data' now contains validated form values
-    // Destructure data if needed, or use data directly
-    const {
-      name, lastName, email, mobile, whatsappNo, age, city,
-      occupation, adress, howDidyouKnow, qualifications, query
-    } = data;
-
-    try {
-      // Make an API call to update the data
-      const createJob = await PageServices.createForme({
-        name,
-        email,
-        mobileNo: mobile,
-        lastName,
-        whatsappNo,
-        city,
-        age,
-        occupation,
-        adress, // Keep typo for consistency
-        howDidyouKnow,
-        qualification: qualifications,
-        message: query,
-        type: 'partner'
-      });
-
-
-
-      if (createJob.status === 'success') {
-        // Reset the form fields to their default values
-        reset();
-
-        const modalEl = document.getElementById("partnerModal");
-
-        // Manually hide the modal
-        modalEl.classList.remove("show");
-        modalEl.style.display = "none";
-        modalEl.setAttribute("aria-hidden", "true");
-        document.body.classList.remove("modal-open");
-
-        // Remove backdrop
-        const backdrop = document.querySelector(".modal-backdrop");
-        if (backdrop) backdrop.remove();// ✅ safer method
-
-        router.push('/thank-you');
-      } else {
-        alert('Something went wrong');
-      }
-    } catch (error) {
-      console.error("Error submitting partner form:", error);
-      alert('An error occurred. Please try again.'); // Provide user feedback
-    }
-  };
-
-
-  // Handle form submission
   const onSubmit = async (data) => {
-    const {
-      name, lastName, email, mobile, whatsappNo, age, city,
-      occupation, adress, howDidyouKnow, qualifications, query
-    } = data;
-
+    setSubmitError("");
+    const { name, lastName, email, mobile, whatsappNo, age, city,
+      occupation, adress, howDidyouKnow, qualifications, query } = data;
     try {
-      const createJob = await PageServices.createForme({
-        name,
-        email,
-        mobileNo: mobile,
-        lastName,
-        whatsappNo,
-        city,
-        age,
-        occupation,
-        adress, // Keep typo for consistency
-        howDidyouKnow,
-        qualification: qualifications,
-        message: query,
-        type: 'partner'
+      const response = await PageServices.createForme({
+        name, email, mobileNo: mobile, lastName, whatsappNo, city, age,
+        occupation, adress, howDidyouKnow, qualification: qualifications,
+        message: query, type: "partner",
       });
-      
-
-      if (createJob.status === 'success') {
-        // Reset the form fields to their default values
-           reset();
-
-        const modalEl = document.getElementById("partnerModal");
-
-        // Manually hide the modal
-        modalEl.classList.remove("show");
-        modalEl.style.display = "none";
-        modalEl.setAttribute("aria-hidden", "true");
-        document.body.classList.remove("modal-open");
-
-        const backdrop = document.querySelector(".modal-backdrop");
-        if (backdrop) backdrop.remove();// ✅ safer method
-        ('/thank-you');
-      } else {
-        alert('Something went wrong');
+      if (response?.status !== "success") {
+        setSubmitError(response?.message || "Could not submit your enquiry. Please try again.");
+        return;
       }
       reset();
-      const modalEl = document.getElementById('partnerModal');
-      if (modalEl) {
-        const modalInstance = window.bootstrap.Modal.getInstance(modalEl);
-        modalInstance.hide();
+      const modal = document.getElementById("partnerModal");
+      if (modal) {
+        (window as any).bootstrap?.Modal?.getInstance(modal)?.hide();
       }
-    } catch (error) {
-      console.error("Error submitting partner form:", error);
-      alert('An error occurred. Please try again.'); // Provide user feedback
+      router.push("/thank-you");
+    } catch {
+      setSubmitError("Could not submit your enquiry. Please check your connection and try again.");
     }
   };
-
 
   return (
     <section className="app-banner-section">
@@ -213,31 +131,12 @@ export default function PartnerSection() {
 
                   {/* Mobile */}
                   <div className="col-md-6">
-                    <input
-                      type="text"
-                      {...register('mobile', {
-                        required: 'Mobile No. is required',
-                        pattern: {
-                          value: /^\d{10,15}$/,
-                          message: 'Invalid phone number',
-                        },
-                      })}
-                      className={`form-control ${errors.mobile ? 'is-invalid' : ''}`}
-                      placeholder="Mobile No."
-                    />
-                    {errors.mobile && (
-                      <div className="invalid-feedback d-block">{errors.mobile.message}</div>
-                    )}
+                    <FormPhoneInput control={control} name="mobile" placeholder="Mobile No." />
                   </div>
 
                   {/* WhatsApp */}
                   <div className="col-md-6">
-                    <input
-                      type="text"
-                      {...register('whatsappNo')}
-                      className="form-control"
-                      placeholder="WhatsApp No."
-                    />
+                    <FormPhoneInput control={control} name="whatsappNo" optional placeholder="WhatsApp No." />
                   </div>
 
                   {/* Age */}
@@ -343,10 +242,11 @@ export default function PartnerSection() {
                   </div>
                 </div>
 
+                {submitError && <p role="alert" className="mt-3 text-sm text-red-600">{submitError}</p>}
                 {/* Submit Button */}
                 <div className="mt-4 text-right">
-                  <button type="submit" className="site-btn">
-                    SUBMIT
+                  <button type="submit" disabled={isSubmitting} aria-busy={isSubmitting} className="site-btn disabled:opacity-60 disabled:cursor-not-allowed">
+                    {isSubmitting ? "Submitting..." : "SUBMIT"}
                   </button>
                 </div>
               </form>

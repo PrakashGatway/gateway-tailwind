@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { Send, X } from "lucide-react";
 import axiosInstance from "@/services/axiosInstance";
+import FormPhoneInput from "@/components/FormPhoneInput";
 
 const NEWSLETTER_EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const MOBILE_PATTERN = /^\d{10,15}$/;
@@ -12,7 +13,8 @@ const MOBILE_PATTERN = /^\d{10,15}$/;
 export default function ContactDialog({ onClose }: { onClose: () => void }) {
   const router = useRouter();
   const [loading, setLoading] = useState(false);
-  const { register: registerContact, handleSubmit: handleSubmitContact, formState: { errors: contactErrors }, reset: resetContactForm } = useForm({
+  const [submitError, setSubmitError] = useState("");
+  const { register: registerContact, control, handleSubmit: handleSubmitContact, formState: { errors: contactErrors }, reset: resetContactForm } = useForm({
     defaultValues: { name: "", email: "", mobile: "", city: "", message: "" },
   });
   const closeModal = useCallback(() => onClose(), [onClose]);
@@ -22,9 +24,11 @@ export default function ContactDialog({ onClose }: { onClose: () => void }) {
     return () => document.removeEventListener("keydown", onKey);
   }, [closeModal]);
   const handleContactSubmit = async (formData: { name: string; email: string; mobile: string; city: string; message: string }) => {
+    if (loading) return;
     const { name, email, mobile, city, message } = formData;
     try {
       setLoading(true);
+      setSubmitError("");
       const rawSource = new URLSearchParams(window.location.search).get("utm_source")?.toLowerCase() || "website";
       const response = await axiosInstance.post("/leads", {
         fullName: name, email, phone: mobile, source: rawSource, coursePreference: "unfilled",
@@ -34,8 +38,12 @@ export default function ContactDialog({ onClose }: { onClose: () => void }) {
         resetContactForm();
         closeModal();
         router.push("/thank-you");
-      } else console.error("Contact form submission failed:", response.data);
-    } catch (error) { console.error("Error submitting contact form:", error); }
+      } else {
+        setSubmitError("Your request could not be submitted. Please try again.");
+      }
+    } catch (error) {
+      setSubmitError("We couldn't submit your request. Please check your connection and try again.");
+    }
     finally { setLoading(false); }
   };
   return (
@@ -209,23 +217,7 @@ export default function ContactDialog({ onClose }: { onClose: () => void }) {
                               Mobile Number <span className="text-[#d71635]">*</span>
                             </span>
                           </label>
-                          <input
-                            type="tel"
-                            {...registerContact("mobile", {
-                              required: "Mobile is required",
-                              pattern: {
-                                value: MOBILE_PATTERN,
-                                message: "Invalid number",
-                              },
-                            })}
-                            className={`w-full px-3.5 py-2.5 text-sm bg-white border-2 rounded-xl focus:outline-none transition-all duration-300 text-gray-900 placeholder-gray-400 ${
-                              contactErrors.mobile
-                                ? "border-red-400 focus:border-red-500 focus:ring-2 focus:ring-red-200"
-                                : "border-gray-200 focus:border-[#d71635] focus:ring-2 focus:ring-[#d71635]/20"
-                            }`}
-                            placeholder="9876543210"
-                            aria-label="Mobile number"
-                          />
+                          <FormPhoneInput control={control} name="mobile" />
                           {contactErrors.mobile && (
                             <div className="mt-1 ml-1 text-red-500 text-xs flex items-center" role="alert">
                               <svg
@@ -327,6 +319,11 @@ export default function ContactDialog({ onClose }: { onClose: () => void }) {
 
                       {/* Submit Button */}
                       <div className="order-6 mt-1 sm:col-span-2">
+                        {submitError && (
+                          <p role="alert" className="mb-3 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+                            {submitError}
+                          </p>
+                        )}
                         <button
                           type="submit"
                           disabled={loading}

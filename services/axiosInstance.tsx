@@ -1,4 +1,5 @@
 import axios from "axios";
+import { withLeadRoute } from "@/lib/lead-route";
 
 let mode = "dev2"
 
@@ -24,6 +25,10 @@ const axiosInstance = axios.create({
 
 axiosInstance.interceptors.request.use(
     (config) => {
+        if (config.method?.toLowerCase() === "post" && config.url?.replace(/\/$/, "") === "/leads" &&
+            config.data && typeof config.data === "object" && !(typeof FormData !== "undefined" && config.data instanceof FormData)) {
+            config.data = withLeadRoute(config.data);
+        }
         const token = localStorage.getItem("accessToken") || null;
         if (token) {
             config.headers.Authorization = `Bearer ${token}`;

@@ -1,4 +1,5 @@
 import requests from "./httpService";
+import { withLeadRoute, currentLeadRoute } from "@/lib/lead-route";
 
 const PageServices = {
 
@@ -83,7 +84,16 @@ dislikeBlogComment: async (id, body) => {
     //Contact Form data 
 
     createForme: async (body) => {
-
+        if (typeof FormData !== "undefined" && body instanceof FormData) {
+            const route = currentLeadRoute();
+            if (route) {
+                let details = {};
+                try { details = JSON.parse(body.get("extraDetails") || "{}"); } catch {}
+                body.set("extraDetails", JSON.stringify({ ...details, currentRoute: route }));
+            }
+        } else if (body && typeof body === "object") {
+            body = withLeadRoute(body);
+        }
         return await requests.post(`/form`, body)
     },
     getPartnerFormData: async () => {

@@ -4,6 +4,7 @@ import { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Check, ChevronRight, Loader2, AlertCircle } from "lucide-react";
 import { useForm, Controller, FormProvider } from "react-hook-form";
+import FormPhoneInput from "@/components/FormPhoneInput";
 import axiosInstance from "@/services/axiosInstance";
 
 // --- Types & Interfaces ---
@@ -284,12 +285,7 @@ export default function TestPrepForm() {
 
       <div className="space-y-0">
         <label className="text-sm font-medium text-gray-700">Mobile Number <span className="text-red-500">*</span></label>
-        <Controller name="mobile" control={control} rules={{ required: "Required" }}
-          render={({ field }) => (
-            <input {...field} type="tel" className="w-full p-2.5 bg-[#fafaf8] border border-[rgba(10,34,64,0.13)] rounded-lg focus:border-[#0d7a6b] outline-none transition-colors" placeholder="+91 98765 43210" />
-          )}
-        />
-        {errors.mobile && <p className="text-xs text-red-500">{errors.mobile.message}</p>}
+        <FormPhoneInput control={control} name="mobile" />
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -496,7 +492,9 @@ export default function TestPrepForm() {
 
   return (
     <FormProvider {...methods}>
-      <form data-track-form="Test preparation onboarding" onSubmit={handleSubmit(onSubmit)} className="max-w-2xl mx-auto  rounded-2xl shadow-xl  overflow-hidden border border-gray-100  my-10">
+      <form data-track-form="Test preparation onboarding"
+        data-track-fields={JSON.stringify({ ...watch().extraDetails, name: watch("name"), email: watch("email"), mobile: watch("mobile"), city: watch("city") })}
+        onSubmit={handleSubmit(onSubmit)} className="max-w-2xl mx-auto  rounded-2xl shadow-xl  overflow-hidden border border-gray-100  my-10">
         
         {/* Header */}
         <div className="bg-red-500 p-6 sm:p-8 text-white ">

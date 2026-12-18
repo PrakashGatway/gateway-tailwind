@@ -563,7 +563,7 @@ const StudyInUk = ({
 
             {/* Right Illustration */}
             <div className="relative animate-fadeInRight w-full lg:w-[38%]">
-              <ContactForm fromPage="Destination Page" />
+              <ContactForm fromPage="Destination Page" country={country} />
             </div>
           </div>
         </div>
@@ -578,7 +578,7 @@ const StudyInUk = ({
 
       <SingleSlider />
       <WhyStudyUK content={content} country={country} />
-      <MultiStepForm />
+      <MultiStepForm country={country} />
 
       <TopUKUniversities
         content={content?.sections?.[2]?.content}

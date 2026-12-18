@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import "./globals.css";
+import "flag-icons/css/flag-icons.min.css";
 import ClientLayout from "@/components/home/mainLayout";
 import BreadcrumbSchema from "@/components/BreadcrumbSchema";
 import { Poppins, Rubik } from "next/font/google";

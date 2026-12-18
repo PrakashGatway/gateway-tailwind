@@ -4,6 +4,7 @@ import { useKeenSlider } from "keen-slider/react";
 import "keen-slider/keen-slider.min.css";
 import { useState, useEffect } from "react";
 import { constant } from "@/constant/index.constant";
+import PhoneInput, { validateInternationalPhone } from "@/components/PhoneInput";
 
 const StudentInfoSection = () => {
   const [studentData, setStudentData] = useState([]);
@@ -225,18 +226,7 @@ const StudentInfoSection = () => {
 
                 {/* Phone Field */}
                 <div className="relative">
-                  <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                    <i className='bx bx-phone text-gray-400'></i>
-                  </div>
-                  <input
-                    type="tel"
-                    name="mobile"
-                    value={formData.mobile}
-                    onChange={handleInputChange}
-                    placeholder="Phone Number"
-                    className="w-full pl-10 pr-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent transition-all bg-white"
-                    required
-                  />
+                  <PhoneInput name="mobile" value={formData.mobile} onChange={(mobile) => setFormData(prev => ({ ...prev, mobile }))} />
                 </div>
 
                 {/* Test Preparation Select */}

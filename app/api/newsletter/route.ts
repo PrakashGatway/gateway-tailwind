@@ -14,15 +14,19 @@ export async function POST(request: NextRequest) {
     if (Number(request.headers.get("content-length") || 0) > 2_000) return NextResponse.json({ error: "Request is too large" }, { status: 413, headers: noStore });
     const body = await request.json();
     const email = normalizeSubscriberEmail(body?.email);
+    const route = typeof body?.extraDetails?.currentRoute === "string" &&
+      body.extraDetails.currentRoute.startsWith("/") && !body.extraDetails.currentRoute.startsWith("//")
+      ? body.extraDetails.currentRoute.split(/[?#]/)[0].slice(0, 500) : "";
+    const extraDetails = route ? { currentRoute: route } : undefined;
     const now = new Date();
     const collection = await getSubscribersCollection();
     const existing = await collection.findOne({ email });
     if (existing?.status === "subscribed") return NextResponse.json({ success: true, alreadySubscribed: true }, { status: 200, headers: noStore });
     if (existing) {
-      await collection.updateOne({ _id: existing._id }, { $set: { status: "subscribed", source: "footer", updatedAt: now, subscribedAt: now, ip: clientIp(request) } });
+      await collection.updateOne({ _id: existing._id }, { $set: { status: "subscribed", source: "footer", updatedAt: now, subscribedAt: now, ip: clientIp(request), ...(extraDetails ? { extraDetails } : {}) } });
       return NextResponse.json({ success: true, subscriber: serializeSubscriber({ ...existing, status: "subscribed", source: "footer", updatedAt: now, subscribedAt: now }) }, { status: 200, headers: noStore });
     }
-    const record: SubscriberRecord = { _id: new ObjectId(), email, status: "subscribed", source: "footer", subscribedAt: now, updatedAt: now, ip: clientIp(request) };
+    const record: SubscriberRecord = { _id: new ObjectId(), email, status: "subscribed", source: "footer", subscribedAt: now, updatedAt: now, ip: clientIp(request), ...(extraDetails ? { extraDetails } : {}) };
     await collection.insertOne(record);
     return NextResponse.json({ success: true, subscriber: serializeSubscriber(record) }, { status: 201, headers: noStore });
   } catch (error) {

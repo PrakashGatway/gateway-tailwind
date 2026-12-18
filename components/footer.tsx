@@ -1,5 +1,6 @@
 
 "use client";
+import { currentLeadRoute } from "@/lib/lead-route";
 
 import React, { useEffect, useState, useCallback, useMemo, useRef } from "react";
 import Link from "next/link";
@@ -129,7 +130,7 @@ export const Footer = ({ courses = [], cities = [], countries = [] }: { courses?
       const response = await fetch("/api/newsletter", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email: newsEmail }),
+        body: JSON.stringify({ email: newsEmail, extraDetails: { currentRoute: currentLeadRoute() } }),
       });
       if (!response.ok) throw new Error("Subscription failed");
       if (response.ok) {

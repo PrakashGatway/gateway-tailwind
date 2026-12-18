@@ -43,6 +43,9 @@ function parseFilters(
 ): VisitorFilters {
   const rawRange = Number(one(params.range));
   return {
+    route: (one(params.route) || "").trim().slice(0, 120),
+    search: (one(params.search) || "").trim().slice(0, 120),
+    searchField: choice(one(params.searchField), ["all", "name", "email", "phone", "location", "device", "visitorId", "ip", "form"] as const, "all"),
     range: rawRange === 1 || rawRange === 7 || rawRange === 15 ? rawRange : 15,
     page: Math.max(
       1,
@@ -86,6 +89,9 @@ function pageUrl(
     minTimeSeconds: String(next.minTimeSeconds),
     device: next.device,
     sort: next.sort,
+    route: next.route,
+    search: next.search,
+    searchField: next.searchField,
   });
   return `/admin/activity?${params.toString()}#visitors`;
 }
@@ -268,6 +274,30 @@ export default async function ActivityPage({
             className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-8"
           >
             <input type="hidden" name="range" value={filters.range} />
+            <label className="text-[11px] font-bold text-slate-500 sm:col-span-2">
+              Page route
+              <input name="route" defaultValue={filters.route} maxLength={120}
+                placeholder="e.g. /study-in-brazil" className={inputClass} />
+            </label>
+            <label className="text-[11px] font-bold text-slate-500">
+              Search field
+              <select name="searchField" defaultValue={filters.searchField} className={inputClass}>
+                <option value="all">All fields</option>
+                <option value="name">Name</option>
+                <option value="email">Email</option>
+                <option value="phone">Phone</option>
+                <option value="location">City or country</option>
+                <option value="device">Device</option>
+                <option value="visitorId">Visitor ID</option>
+                <option value="ip">IP address</option>
+                <option value="form">Form name or details</option>
+              </select>
+            </label>
+            <label className="text-[11px] font-bold text-slate-500 sm:col-span-2">
+              Search visitors
+              <input name="search" defaultValue={filters.search} maxLength={120}
+                placeholder="Enter a name, email, phone or keyword" className={inputClass} />
+            </label>
             <label className="text-[11px] font-bold text-slate-500">
               Visitor type
               <select

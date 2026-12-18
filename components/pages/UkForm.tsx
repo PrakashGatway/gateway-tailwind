@@ -1,35 +1,49 @@
 // components/forms/ContactForm.jsx
 "use client";
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import axiosInstance from '@/services/axiosInstance';
-import { useParams } from 'next/navigation';
+import { studyCountries, studyCountryFromSlug } from '@/lib/lead-form-options';
+import FormPhoneInput from '@/components/FormPhoneInput';
 
-export default function ContactForm({ type,fromPage }) {
+type ContactFields = {
+    fullName: string; email: string; phone: string; programLevel: string;
+    destination: string; city: string; message: string;
+};
+
+export default function ContactForm({ type, fromPage, country }: { type?: string; fromPage?: string; country?: string }) {
     const [isSubmitting, setIsSubmitting] = useState(false);
     const [isSuccess, setIsSuccess] = useState(false);
     const [submitError, setSubmitError] = useState(null);
 
-    const {slug} = useParams()
+    const selectedCountry = studyCountryFromSlug(country);
+    const destinations = Array.from(new Set([...studyCountries, ...(selectedCountry ? [selectedCountry] : [])]));
 
     const {
         register,
+        control,
         handleSubmit,
+        setValue,
         formState: { errors },
         reset
-    } = useForm({
+    } = useForm<ContactFields>({
         defaultValues: {
             fullName: '',
             email: '',
             phone: '',
             programLevel: '',
+            destination: selectedCountry,
             city: '',
             message: ''
         }
     });
 
-    const onSubmit = async (data) => {
+    useEffect(() => {
+        if (selectedCountry) setValue("destination", selectedCountry);
+    }, [selectedCountry, setValue]);
+
+    const onSubmit = async (data: ContactFields) => {
         setIsSubmitting(true);
         setSubmitError(null);
 
@@ -51,6 +65,7 @@ export default function ContactForm({ type,fromPage }) {
                 city: data.city,
                 extraDetails: {
                     programLevel: data.programLevel,
+                    preferredCountry: data.destination,
                     type: 'contact',
                     message: data.message,
                     fromPage: fromPage || "unknown",
@@ -114,7 +129,7 @@ export default function ContactForm({ type,fromPage }) {
                 </div>
             )}
 
-            <form data-track-form="Study in UK enquiry" onSubmit={handleSubmit(onSubmit)} className="space-y-3">
+            <form noValidate data-track-form={selectedCountry ? `Study in ${selectedCountry} enquiry` : "Contact enquiry"} onSubmit={handleSubmit(onSubmit)} className="space-y-3">
                 {/* Full Name */}
                 <div>
                     <label className="block text-sm font-medium text-gray-700 mb-1">
@@ -158,46 +173,18 @@ export default function ContactForm({ type,fromPage }) {
                     <label className="block text-sm font-medium text-gray-700 mb-1">
                         Phone Number *
                     </label>
-                    <input
-                        type="tel"
-                        placeholder="Enter your 10-digit mobile number"
-                        {...register("phone", {
-                            required: "Phone number is required",
-                            pattern: {
-                                value: /^\d{10}$/,
-                                message: "Please enter a valid 10-digit mobile number"
-                            }
-                        })}
-                        className={`w-full border border-gray-300 rounded-xl px-4 py-2 focus:ring-2 focus:ring-red-500 focus:outline-none ${errors.phone ? 'border-red-500' : ''}`}
-                    />
-                    {errors.phone && (
-                        <p className="text-red-500 text-xs mt-1">{errors.phone.message}</p>
-                    )}
+                    <FormPhoneInput control={control} name="phone" />
                 </div>}
 
               
 
                 {/* Program Level + City Grid */}
-                <div className="grid grid-cols-2 gap-2">
+                <div className={type === "article" ? "space-y-3" : "grid grid-cols-2 gap-2"}>
                     {type === "article" ? <div>
                         <label className="block text-sm font-medium text-gray-700 mb-1">
                             Phone Number *
                         </label>
-                        <input
-                            type="tel"
-                            placeholder="Enter your 10-digit mobile number"
-                            {...register("phone", {
-                                required: "Phone number is required",
-                                pattern: {
-                                    value: /^\d{10}$/,
-                                    message: "Please enter a valid 10-digit mobile number"
-                                }
-                            })}
-                            className={`w-full border border-gray-300 rounded-xl px-4 py-2 focus:ring-2 focus:ring-red-500 focus:outline-none ${errors.phone ? 'border-red-500' : ''}`}
-                        />
-                        {errors.phone && (
-                            <p className="text-red-500 text-xs mt-1">{errors.phone.message}</p>
-                        )}
+                        <FormPhoneInput control={control} name="phone" />
                     </div> : <div>
                         <label className="block text-sm font-medium text-gray-700 mb-1">
                            Preferred Program level *
@@ -220,31 +207,23 @@ export default function ContactForm({ type,fromPage }) {
                     </div>}
 
 
+                    <div className={type === "article" ? "grid grid-cols-1 gap-2 sm:grid-cols-2" : "contents"}>
                       <div>
                         <label className="block text-sm font-medium text-gray-700 mb-1">
-                            Preferred Destination *
+                            Preferred Destination
                         </label>
                         <select
-                            {...register("destination", { required: "Please select a destination" })}
-                            className={`w-full border border-gray-300 rounded-xl px-4 py-2 focus:ring-2 focus:ring-red-500 focus:outline-none ${errors.destination ? 'border-red-500' : ''}`}
+                            {...register("destination")}
+                            className="w-full border border-gray-300 rounded-xl px-4 py-2 focus:ring-2 focus:ring-red-500 focus:outline-none"
                         >
                             <option value="">Select</option>
-                            <option value="United Kingdom">United Kingdom</option>
-                            <option value="Usa">Usa</option>
-                            <option value="Germany">Germany</option>
-                            <option value="Australia">Australia</option>
-                            <option value="Canada">Canada</option>
-                            <option value="Dubai">Dubai</option>
-                            <option value="France">France</option>
-                            <option value="Dubai">Dubai</option>
-                            <option value="New Zealand">New Zealand</option>
+                            {destinations.map((destination) => (
+                                <option key={destination} value={destination}>{destination}</option>
+                            ))}
 
 
                             
                         </select>
-                        {errors.destination && (
-                            <p className="text-red-500 text-xs mt-1">{errors.destination.message}</p>
-                        )}
                     </div>
 
                     <div>
@@ -257,6 +236,7 @@ export default function ContactForm({ type,fromPage }) {
                             {...register("city")}
                             className="w-full border border-gray-300 rounded-xl px-4 py-2 focus:ring-2 focus:ring-red-500 focus:outline-none"
                         />
+                    </div>
                     </div>
                 </div>
                 {type === "article" && <div>

@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { isIP } from "node:net";
 import { lookup } from "geoip-lite";
+import { leadFieldKeys } from "@/lib/analytics-form-fields";
 import {
   activityCutoff,
   ANALYTICS_RETENTION_MS,
@@ -26,40 +27,17 @@ const noStore = { "Cache-Control": "no-store" };
 const rateWindowMs = 60_000;
 const maxEventsPerWindow = 600;
 const rateBuckets = new Map<string, { count: number; resetAt: number }>();
-const leadKeys = new Set([
-  "name",
-  "fullname",
-  "firstname",
-  "lastname",
-  "email",
-  "emailid",
-  "phone",
-  "mobile",
-  "mobileno",
-  "phonenumber",
-  "city",
-  "state",
-  "country",
-  "destinationcountry",
-  "countrytostudy",
-  "programlevel",
-  "course",
-  "coursesubject",
-  "intake",
-  "intakeyear",
-  "testtype",
-]);
 
 function cleanLead(value: unknown): ActivityEvent["lead"] {
   if (!value || typeof value !== "object") return undefined;
   const lead = value as Record<string, unknown>;
-  const rawFields = Array.isArray(lead.fields) ? lead.fields.slice(0, 16) : [];
+  const rawFields = Array.isArray(lead.fields) ? lead.fields.slice(0, 32) : [];
   const fields = rawFields.flatMap((item) => {
     if (!item || typeof item !== "object") return [];
     const field = item as Record<string, unknown>;
     const key = cleanText(field.key, 32).toLowerCase();
     const text = cleanText(field.value, 120);
-    return leadKeys.has(key) && text ? [{ key, value: text }] : [];
+    return leadFieldKeys.has(key) && text ? [{ key, value: text }] : [];
   });
   const get = (...keys: string[]) =>
     fields.find((field) => keys.includes(field.key))?.value;
@@ -69,7 +47,7 @@ function cleanLead(value: unknown): ActivityEvent["lead"] {
   return {
     name: name || undefined,
     email: get("email", "emailid"),
-    phone: get("phone", "mobile", "mobileno", "phonenumber"),
+    phone: get("phone", "mobile", "mobileno", "phonenumber", "whatsappnumber", "whatsappno"),
     fields,
   };
 }

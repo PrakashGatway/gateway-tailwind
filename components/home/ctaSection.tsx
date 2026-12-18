@@ -1,13 +1,12 @@
-import React, { useState } from 'react';
-import { Phone, ArrowRight, CheckCircle2, MessageCircle, User } from 'lucide-react';
+import React from 'react';
+import { ArrowRight, CheckCircle2, Loader2, User } from 'lucide-react';
 import { useForm } from 'react-hook-form';
 import axiosInstance from '@/services/axiosInstance';
 import { useRouter } from 'next/navigation';
+import FormPhoneInput from '@/components/FormPhoneInput';
 
 const LandingPage = ({ content }) => {
-  const [whatsappNumber, setWhatsappNumber] = useState('');
-
-  const { handleSubmit, register, reset, formState: { errors } } = useForm()
+  const { handleSubmit, register, control, reset, formState: { errors, isSubmitting } } = useForm()
   const router = useRouter();
 
   const onSubmit = async (data) => {
@@ -22,6 +21,7 @@ const LandingPage = ({ content }) => {
           type: 'contact'
         }
       })
+      if (!response.data?.success) throw new Error(response.data?.message || 'Submission failed');
       router.push('/thank-you');
 
       reset(); // Reset the form after submission
@@ -71,7 +71,7 @@ const LandingPage = ({ content }) => {
         {...register("name", {
           required: "Name is required",
         })}
-        className={`w-full h-14 pl-14 pr-5 rounded-full bg-white border text-gray-800 placeholder-gray-400 focus:outline-none focus:ring-2 transition ${
+        className={`w-full h-14 pl-14 pr-5 rounded-full bg-white border text-sm text-gray-800 placeholder-gray-400 focus:outline-none focus:ring-2 transition ${
           errors.name
             ? "border-red-500 focus:ring-red-300"
             : "border-gray-200 focus:ring-[#DC2626]"
@@ -91,40 +91,11 @@ const LandingPage = ({ content }) => {
   {/* WhatsApp */}
   <div className="w-full lg:flex-1">
     <div className="relative group">
-      <div className="absolute left-5 top-1/2 -translate-y-1/2 pointer-events-none">
-        <Phone className="h-5 w-5 text-gray-700" />
-      </div>
-
-      <input
-        type="tel"
-        placeholder="Enter your WhatsApp number"
-        maxLength={10}
-        {...register("whatsappNumber", {
-          required: "WhatsApp number is required",
-          pattern: {
-            value: /^[6-9]\d{9}$/,
-            message: "Enter a valid 10-digit WhatsApp number",
-          },
-          onChange: (e) => {
-            e.target.value = e.target.value
-              .replace(/\D/g, "")
-              .slice(0, 10);
-          },
-        })}
-        className={`w-full h-14 pl-14 pr-5 rounded-full bg-white border text-gray-800 placeholder-gray-400 focus:outline-none focus:ring-2 transition ${
-          errors.whatsappNumber
-            ? "border-red-500 focus:ring-red-300"
-            : "border-gray-200 focus:ring-[#DC2626]"
-        }`}
-      />
+      <FormPhoneInput control={control} name="whatsappNumber" placeholder="WhatsApp number"
+        className="h-14 rounded-full text-sm focus-within:ring-[#DC2626]" />
     </div>
 
     <div className="min-h-[20px] mt-2 ml-4">
-      {errors.whatsappNumber && (
-        <p className="text-red-500 text-xs">
-          {errors.whatsappNumber.message}
-        </p>
-      )}
     </div>
   </div>
 
@@ -132,10 +103,13 @@ const LandingPage = ({ content }) => {
   <div className="w-full lg:w-auto self-start">
     <button
       type="submit"
+      disabled={isSubmitting}
+      aria-busy={isSubmitting}
       className="w-full lg:w-auto h-14 px-8 rounded-full bg-[#FCA311] hover:bg-[#E0920F] text-black font-bold transition-all duration-300 flex items-center justify-center gap-2 whitespace-nowrap shadow-lg hover:shadow-orange-500/30"
     >
-      Get Free Roadmap
-      <ArrowRight className="w-4 h-4" strokeWidth={3} />
+      {isSubmitting ? <><Loader2 className="h-4 w-4 animate-spin" /> Submitting...</> : <>
+        Get Free Roadmap <ArrowRight className="w-4 h-4" strokeWidth={3} />
+      </>}
     </button>
   </div>
 </form>

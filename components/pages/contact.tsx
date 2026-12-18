@@ -7,6 +7,7 @@ import { useRouter } from "next/navigation";
 import Image from "next/image";
 import { useGlobal } from "@/hooks/AppStateContext";
 import axiosInstance from "@/services/axiosInstance";
+import PhoneInput, { validateInternationalPhone } from "@/components/PhoneInput";
 
 function Contact({
   contactPage: data,
@@ -25,6 +26,7 @@ function Contact({
   const [email, setEmail] = useState("");
   const [city, setCity] = useState("");
   const [mobile, setMobile] = useState("");
+  const [phoneError, setPhoneError] = useState("");
   const [message, setMessage] = useState("");
 
   const section1Ref = useRef(null);
@@ -44,6 +46,13 @@ function Contact({
 
   const handleUpdate = async (e) => {
     e.preventDefault();
+
+    const phoneValid = validateInternationalPhone(mobile);
+    if (phoneValid !== true) {
+      setPhoneError(phoneValid);
+      return;
+    }
+    setPhoneError("");
 
     if (!name || !email || !mobile || !city || !message) {
       alert("All fields are required");
@@ -433,7 +442,7 @@ function Contact({
                       name="name"
                       value={name}
                       onChange={(e) => setName(e.target.value)}
-                      className="w-full flex h-10 bg-background text-base ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium file:text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 md:text-sm rounded-[10px] border-2 border-gray-400 focus:border-red-500 w-full py-2  px-4 text-gray-900 transition-colors"
+                      className="w-full h-11 rounded-[10px] border-2 border-gray-300 bg-white px-4 text-sm text-gray-900 placeholder:text-gray-400 outline-none transition-colors focus:border-red-500 focus:ring-2 focus:ring-red-100"
                       placeholder="Name"
                       required
                     />
@@ -444,29 +453,15 @@ function Contact({
                       name="email"
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
-                      className="w-full flex h-10 bg-background text-base ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium file:text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 md:text-sm rounded-[10px] border-2 border-gray-400 focus:border-red-500 w-full py-2  px-4 text-gray-900 transition-colors"
+                      className="w-full h-11 rounded-[10px] border-2 border-gray-300 bg-white px-4 text-sm text-gray-900 placeholder:text-gray-400 outline-none transition-colors focus:border-red-500 focus:ring-2 focus:ring-red-100"
                       placeholder="Email"
                       required
                     />
                   </div>
                   <div>
-                    <input
-                      type="text"
-                      name="phone"
-                      value={mobile}
-                      onChange={(e) => {
-                        const value = e.target.value.replace(/\D/g, ""); //
-                        if (value.length <= 10) {
-                          setMobile(value);
-                        }
-                      }}
-                      maxLength={10}
-                      inputMode="numeric"
-                      pattern="[0-9]{10}"
-                      className="w-full h-10 rounded-[10px] border-2 border-gray-400 focus:border-red-500 py-2 px-4 text-gray-900 transition-colors"
-                      placeholder="Mobile No."
-                      required
-                    />
+                    <PhoneInput className="h-11 rounded-[10px] border-2 focus-within:border-red-500 focus-within:ring-red-100" name="phone" value={mobile} onChange={(value) => { setMobile(value); setPhoneError(""); }}
+                      invalid={!!phoneError} placeholder="Mobile number" />
+                    {phoneError && <p role="alert" className="text-xs text-red-600">{phoneError}</p>}
                   </div>
                   <div>
                     <input
@@ -474,14 +469,14 @@ function Contact({
                       name="city"
                       value={city}
                       onChange={(e) => setCity(e.target.value)}
-                      className="w-full flex h-10 bg-background text-base ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium file:text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 md:text-sm rounded-[10px] border-2 border-gray-400 focus:border-red-500 w-full py-2  px-4 text-gray-900 transition-colors"
+                      className="w-full h-11 rounded-[10px] border-2 border-gray-300 bg-white px-4 text-sm text-gray-900 placeholder:text-gray-400 outline-none transition-colors focus:border-red-500 focus:ring-2 focus:ring-red-100"
                       placeholder="City"
                       required
                     />
                   </div>
                   <div>
                     <textarea
-                      className="w-full px-4 py-3 bg-background text-base ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium file:text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 md:text-sm rounded-[10px] border-2 border-gray-400 focus:border-red-500 w-full py-2  px-4 text-gray-900 transition-colors"
+                      className="w-full min-h-[110px] rounded-[10px] border-2 border-gray-300 bg-white px-4 py-3 text-sm text-gray-900 placeholder:text-gray-400 outline-none transition-colors focus:border-red-500 focus:ring-2 focus:ring-red-100"
                       rows={4}
                       value={message}
                       onChange={(e) => setMessage(e.target.value)}

@@ -3,12 +3,14 @@ import React from "react";
 import { useForm } from "react-hook-form";
 import { useRouter } from "next/navigation";
 import axiosInstance from "@/services/axiosInstance";
+import FormPhoneInput from "@/components/FormPhoneInput";
 
 const CompactCounsellingForm = () => {
   const router = useRouter();
   const [submitError, setSubmitError] = React.useState("");
   const {
     register,
+    control,
     handleSubmit,
     watch,
     setValue,
@@ -23,15 +25,12 @@ const CompactCounsellingForm = () => {
       // Study Abroad Specifics
       programLevel: "",
       destinationCountry: "",
-      intakeYear: "",
       city: "",
       // Test Prep Specifics
       testType: "",
       targetScore: "",
-      preferredTestDate: "",
       // Common
       message: "",
-      englishTestScore: "",
       agreeToContact: false,
     },
   });
@@ -44,11 +43,9 @@ const CompactCounsellingForm = () => {
     if (service === "Study Abroad") {
       setValue("testType", "");
       setValue("targetScore", "");
-      setValue("preferredTestDate", "");
     } else {
       setValue("programLevel", "");
       setValue("destinationCountry", "");
-      setValue("intakeYear", "");
     }
   };
 
@@ -74,11 +71,8 @@ const CompactCounsellingForm = () => {
           service: data.service,
           programLevel: data.programLevel || "",
           preferredCountry: data.destinationCountry || "",
-          intake: data.intakeYear || "",
           testType: data.testType || "",
           targetScore: data.targetScore || "",
-          preferredTestDate: data.preferredTestDate || "",
-          englishTestScore: data.englishTestScore || "",
           message: data.message || "",
           agreeToContact: data.agreeToContact,
         },
@@ -106,9 +100,10 @@ const CompactCounsellingForm = () => {
   const label =
     "block text-xs font-bold text-gray-700 mb-1 uppercase tracking-wide";
   const baseInput =
-    "w-full px-3 py-2 rounded-md border text-sm transition-all focus:outline-none focus:ring-2 focus:border-transparent";
+    "w-full h-10 px-3 rounded-md border text-sm text-gray-900 transition-all focus:outline-none focus:ring-2 focus:border-blue-500";
   const validInput = `${baseInput} border-gray-300 focus:border-blue-500 focus:ring-blue-100`;
   const errorInput = `${baseInput} border-red-400 focus:border-red-500 focus:ring-red-100 bg-red-50`;
+  const phoneStyle = "h-10 rounded-md focus-within:border-blue-500 focus-within:ring-blue-100";
   const errorMsg = "text-[10px] text-red-500 mt-0.5";
 
   return (
@@ -161,8 +156,8 @@ const CompactCounsellingForm = () => {
         </div>
 
         <form data-track-form="Counselling enquiry" onSubmit={handleSubmit(handleFormSubmit)} className="space-y-4">
-          {/* ROW 1: Personal Info (3 Columns) */}
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          {/* Personal information */}
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
               <label className={label}>
                 Full Name <span className="text-red-500">*</span>
@@ -199,33 +194,19 @@ const CompactCounsellingForm = () => {
               )}
             </div>
 
-            <div>
-              <label className={label}>
-                Phone Number <span className="text-red-500">*</span>
-              </label>
-              <input
-                type="tel"
-                {...register("phone", {
-                  required: "Phone is required",
-                  pattern: {
-                    value: /^\+?[0-9\s\-()]{7,15}$/,
-                    message: "Invalid number",
-                  },
-                })}
-                placeholder="+1 234 567 890"
-                className={errors.phone ? errorInput : validInput}
-              />
-              {errors.phone && (
-                <p className={errorMsg}>{errors.phone.message}</p>
-              )}
-            </div>
           </div>
 
           {/* CONDITIONAL: STUDY ABROAD FIELDS */}
           {currentService === "Study Abroad" && (
             <>
-              {/* ROW 2: Academic Details (3 Columns) */}
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              {/* Academic details */}
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div>
+                  <label className={label}>
+                    Phone Number <span className="text-red-500">*</span>
+                  </label>
+                  <FormPhoneInput control={control} name="phone" className={phoneStyle} />
+                </div>
                 <div>
                   <label className={label}>
                     Program Level <span className="text-red-500">*</span>
@@ -242,6 +223,8 @@ const CompactCounsellingForm = () => {
                   {errors.programLevel && <p className={errorMsg}>Required</p>}
                 </div>
 
+              </div>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
                   <label className={label}>Destination Country</label>
                   <input
@@ -252,24 +235,6 @@ const CompactCounsellingForm = () => {
                   />
                 </div>
 
-                <div>
-                  <label className={label}>Intake Year</label>
-                  <select
-                    {...register("intakeYear", { required: "Required" })}
-                    className={`${errors.intakeYear ? errorInput : validInput} bg-white`}
-                  >
-                    <option value="">Select Year</option>
-                    <option value="2026">2026</option>
-                    <option value="2027">2027</option>
-                    <option value="2028">2028</option>
-                    <option value="2029">2029</option>
-                    <option value="2030">2030</option>
-                  </select>
-                </div>
-              </div>
-
-              {/* ROW 3: Location (1 Column for City to balance layout or add more fields) */}
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div className="md:col-span-1">
                   <label className={label}>Current City</label>
                   <input
@@ -279,26 +244,6 @@ const CompactCounsellingForm = () => {
                     className={validInput}
                   />
                 </div>
-                <div>
-                  <label className={label}>
-                    Do you have an English test score?
-                  </label>
-                  <select
-                    {...register("englishTestScore")}
-                    className={`${errors.englishTestScore ? errorInput : validInput} bg-white`}
-                  >
-                    <option value="">Select Option</option>
-                    <option value="IELTS">YES--IELTS</option>
-                    <option value="PTE">YES--PTE</option>
-                    <option value="TOEFL">YES--TOEFL</option>
-                    <option value="SAT">YES--DUOLINGO</option>
-                    <option value="NO">NO--need coaching first</option>
-                    <option value="NO">NO--have MOI certificate</option>
-                  </select>
-                  {errors.englishTestScore && (
-                    <p className={errorMsg}>Required</p>
-                  )}
-                </div>
               </div>
             </>
           )}
@@ -306,8 +251,14 @@ const CompactCounsellingForm = () => {
           {/* CONDITIONAL: TEST PREP FIELDS */}
           {currentService === "Test Preparation" && (
             <>
-              {/* ROW 2: Test Details (3 Columns) */}
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              {/* Test details */}
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div>
+                  <label className={label}>
+                    Phone Number <span className="text-red-500">*</span>
+                  </label>
+                  <FormPhoneInput control={control} name="phone" className={phoneStyle} />
+                </div>
                 <div>
                   <label className={label}>
                     Test Type <span className="text-red-500">*</span>
@@ -327,6 +278,8 @@ const CompactCounsellingForm = () => {
                   {errors.testType && <p className={errorMsg}>Required</p>}
                 </div>
 
+              </div>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
                   <label className={label}>Target Score</label>
                   <input
@@ -337,18 +290,6 @@ const CompactCounsellingForm = () => {
                   />
                 </div>
 
-                <div>
-                  <label className={label}>Preferred Date</label>
-                  <input
-                    type="date"
-                    {...register("preferredTestDate")}
-                    className={validInput}
-                  />
-                </div>
-              </div>
-
-              {/* ROW 3: Location */}
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div className="md:col-span-1">
                   <label className={label}>Current City</label>
                   <input
@@ -358,34 +299,13 @@ const CompactCounsellingForm = () => {
                     className={validInput}
                   />
                 </div>
-                <div>
-                  <label className={label}>
-                    Do you have an English test score?
-                  </label>
-
-                  <select
-                    {...register("englishTestScore")}
-                    className={`${errors.englishTestScore ? errorInput : validInput} bg-white`}
-                  >
-                    <option value="">Select Option</option>
-                    <option value="IELTS">YES--IELTS</option>
-                    <option value="PTE">YES--PTE</option>
-                    <option value="TOEFL">YES--TOEFL</option>
-                    <option value="SAT">YES--DUOLINGO</option>
-                    <option value="NO">NO--need coaching first</option>
-                    <option value="NO">NO--have MOI certificate</option>
-                  </select>
-                  {errors.englishTestScore && (
-                    <p className={errorMsg}>Required</p>
-                  )}
-                </div>
               </div>
             </>
           )}
 
           {/* ROW 4: Contact & Message (Split 1 col + 2 cols) */}
           <div className="grid grid-cols-1 md:grid-cols-1 gap-4">
-            <div className="md:col-span-2">
+            <div>
               <label className={label}>Short Message</label>
               <input
                 type="text"

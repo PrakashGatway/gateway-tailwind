@@ -2,6 +2,7 @@
 
 import React, { useState } from "react";
 import { useForm } from "react-hook-form";
+import FormPhoneInput from "@/components/FormPhoneInput";
 import axios from "axios";
 import Swal from "sweetalert2";
 import axiosInstance from "@/services/axiosInstance";
@@ -45,6 +46,7 @@ const App: React.FC = () => {
 
   const {
     register,
+    control,
     handleSubmit,
     formState: { errors },
     reset,
@@ -265,20 +267,7 @@ const App: React.FC = () => {
                       <label className="block text-sm font-bold text-gray-700 mb-1">
                         Mobile No. <span className="text-[#D71635]">*</span>
                       </label>
-                      <input
-                        type="tel"
-                        {...register("mobileNo", {
-                          required: "Mobile number is required",
-                          pattern: {
-                            value: /^[0-9]{10}$/,
-                            message: "Please enter a valid 10-digit mobile number"
-                          }
-                        })}
-                        className="w-full p-3 border-2 border-gray-300 focus:border-[#D71635] outline-none bg-gray-50"
-                      />
-                      {errors.mobileNo && (
-                        <p className="text-[#D71635] text-xs mt-1 font-bold">{errors.mobileNo.message}</p>
-                      )}
+                      <FormPhoneInput control={control} name="mobileNo" />
                     </div>
 
                     <div>
@@ -305,11 +294,7 @@ const App: React.FC = () => {
                       <label className="block text-sm font-bold text-gray-700 mb-1">
                         Father's No.
                       </label>
-                      <input
-                        type="tel"
-                        {...register("fathersNo")}
-                        className="w-full p-3 border-2 border-gray-300 focus:border-[#D71635] outline-none bg-gray-50"
-                      />
+                      <FormPhoneInput control={control} name="fathersNo" optional />
                     </div>
 
                     <div>

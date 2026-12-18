@@ -2,6 +2,7 @@
 
 import { useEffect, useRef } from "react";
 import { usePathname } from "next/navigation";
+import { leadFieldKeys, normalizeLeadFieldKey } from "@/lib/analytics-form-fields";
 
 type LeadField = { key: string; value: string };
 type ClickKind = "whatsapp" | "phone" | "button" | "link";
@@ -14,7 +15,6 @@ const IDLE_LIMIT = 15 * 24 * 60 * 60 * 1000;
 const SESSION_IDLE_LIMIT = 30 * 60 * 1000;
 const ENDPOINT = "/api/analytics/collect";
 const uuidPattern = /^[a-f\d]{8}-[a-f\d]{4}-[1-8][a-f\d]{3}-[89ab][a-f\d]{3}-[a-f\d]{12}$/i;
-const allowedFields = new Set(["name", "fullname", "firstname", "lastname", "email", "emailid", "phone", "mobile", "mobileno", "phonenumber", "city", "state", "country", "destinationcountry", "countrytostudy", "programlevel", "course", "coursesubject", "intake", "intakeyear", "testtype"]);
 
 function getIds() {
   try {
@@ -62,7 +62,7 @@ function clickDetails(control: Element): { clickKind: ClickKind; clickTarget: st
   return { clickKind: "button", clickTarget: (element.id ? `button:${element.id}` : "").slice(0, 100) };
 }
 
-function formName(form: HTMLFormElement) {
+function formName(form: HTMLElement) {
   const explicit = form.dataset.trackForm || form.getAttribute("aria-label") || form.id;
   if (explicit) return safeLabel(explicit);
   const heading = form.closest("section, dialog, article")?.querySelector("h1, h2, h3, h4")?.textContent;
@@ -71,18 +71,35 @@ function formName(form: HTMLFormElement) {
 
 function formLead(form: HTMLFormElement) {
   const fields: LeadField[] = [];
+  // Multi-step forms unmount earlier inputs. Their explicitly supplied snapshot
+  // goes through the same allowlist as the visible controls.
+  try {
+    const snapshot: unknown = JSON.parse(form.dataset.trackFields || "{}");
+    if (snapshot && typeof snapshot === "object") {
+      for (const [rawKey, rawValue] of Object.entries(snapshot)) {
+        const key = normalizeLeadFieldKey(rawKey);
+        if (!leadFieldKeys.has(key)) continue;
+        for (const item of Array.isArray(rawValue) ? rawValue : [rawValue]) {
+          if (typeof item !== "string" && typeof item !== "number" && typeof item !== "boolean") continue;
+          const value = String(item).trim().slice(0, 120);
+          if (value && fields.length < 32) fields.push({ key, value });
+        }
+      }
+    }
+  } catch { /* Ignore invalid optional form snapshots. */ }
   for (const control of Array.from(form.elements)) {
-    if (!(control instanceof HTMLInputElement || control instanceof HTMLSelectElement)) continue;
-    if (!control.name || control.disabled || ["password", "hidden", "file", "checkbox", "radio"].includes(control.type)) continue;
-    const key = control.name.toLowerCase().replace(/[^a-z]/g, "");
-    if (!allowedFields.has(key)) continue;
-    const value = control.value.trim().slice(0, 120);
-    if (value && !fields.some((item) => item.key === key)) fields.push({ key, value });
-    if (fields.length === 16) break;
+    if (!(control instanceof HTMLInputElement || control instanceof HTMLSelectElement || control instanceof HTMLTextAreaElement)) continue;
+    if (!control.name || control.disabled || ["password", "hidden", "file"].includes(control.type)) continue;
+    if (control instanceof HTMLInputElement && control.type === "radio" && !control.checked) continue;
+    const key = normalizeLeadFieldKey(control.name);
+    if (!leadFieldKeys.has(key)) continue;
+    const value = (control.dataset.trackValue ?? (control.type === "checkbox" ? String((control as HTMLInputElement).checked) : control.value)).trim().slice(0, 120);
+    if (value && !fields.some((item) => item.key === key && item.value === value)) fields.push({ key, value });
+    if (fields.length === 32) break;
   }
   const get = (...keys: string[]) => fields.find((field) => keys.includes(field.key))?.value;
   const name = get("name", "fullname") || [get("firstname"), get("lastname")].filter(Boolean).join(" ");
-  return { name: name || undefined, email: get("email", "emailid"), phone: get("phone", "mobile", "mobileno", "phonenumber"), fields };
+  return { name: name || undefined, email: get("email", "emailid"), phone: get("phone", "mobile", "mobileno", "phonenumber", "whatsappnumber", "whatsappno"), fields };
 }
 
 export default function VisitorTracker() {
@@ -97,7 +114,7 @@ export default function VisitorTracker() {
 
   useEffect(() => {
     identity.current = getIds();
-    const startedForms = new WeakSet<HTMLFormElement>();
+    const startedForms = new WeakSet<Element>();
 
     function flush(beacon = false) {
       if (!identity.current || !pending.current.length) return;
@@ -153,15 +170,35 @@ export default function VisitorTracker() {
     }
 
     function onSubmit(event: SubmitEvent) {
-      if (event.target instanceof HTMLFormElement && !event.target.closest("[data-no-track]")) {
+      if (event.target instanceof HTMLFormElement && !event.target.hasAttribute("data-track-manual") && !event.target.closest("[data-no-track]")) {
         queue("form_submit", formName(event.target), formLead(event.target));
       }
+    }
+
+    function onFormSnapshot(event: Event) {
+      const detail = (event as CustomEvent<{ label: string; fields: Record<string, unknown> }>).detail;
+      if (!detail?.fields || typeof detail.label !== "string") return;
+      const fields: LeadField[] = [];
+      for (const [rawKey, rawValue] of Object.entries(detail.fields)) {
+        const key = normalizeLeadFieldKey(rawKey);
+        if (!leadFieldKeys.has(key)) continue;
+        for (const item of Array.isArray(rawValue) ? rawValue : [rawValue]) {
+          if (typeof item !== "string" && typeof item !== "number" && typeof item !== "boolean") continue;
+          const value = String(item).trim().slice(0, 120);
+          if (value && fields.length < 32) fields.push({ key, value });
+        }
+      }
+      const get = (...keys: string[]) => fields.find((field) => keys.includes(field.key))?.value;
+      queue("form_submit", detail.label, {
+        name: get("name", "fullname"), email: get("email", "emailid"),
+        phone: get("phone", "mobile", "mobileno", "phonenumber"), fields,
+      });
     }
 
     function onFormFocus(event: FocusEvent) {
       const target = event.target;
       if (!(target instanceof HTMLInputElement || target instanceof HTMLSelectElement || target instanceof HTMLTextAreaElement)) return;
-      const form = target.closest("form");
+      const form = target.closest<HTMLElement>("form, [data-track-form]");
       if (!form || form.closest("[data-no-track]") || startedForms.has(form)) return;
       startedForms.add(form);
       queue("form_start", formName(form));
@@ -182,6 +219,7 @@ export default function VisitorTracker() {
 
     document.addEventListener("click", onClick, true);
     document.addEventListener("submit", onSubmit, true);
+    window.addEventListener("gateway:form-submitted", onFormSnapshot);
     document.addEventListener("focusin", onFormFocus, true);
     document.addEventListener("visibilitychange", onVisibility);
     window.addEventListener("pagehide", onPageHide);
@@ -189,6 +227,7 @@ export default function VisitorTracker() {
     return () => {
       document.removeEventListener("click", onClick, true);
       document.removeEventListener("submit", onSubmit, true);
+      window.removeEventListener("gateway:form-submitted", onFormSnapshot);
       document.removeEventListener("focusin", onFormFocus, true);
       document.removeEventListener("visibilitychange", onVisibility);
       window.removeEventListener("pagehide", onPageHide);

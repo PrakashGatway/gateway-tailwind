@@ -10,6 +10,7 @@ import PageServices from '@/services/PageServices';
 import useAsync from '@/hooks/useAsync';
 import { constant } from '@/constant/index.constant';
 import { useForm } from 'react-hook-form';
+import FormPhoneInput from "@/components/FormPhoneInput";
 import Image from 'next/image';
 import { Star, ChevronLeft, ChevronRight } from 'lucide-react';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
@@ -35,6 +36,7 @@ const Course = () => {
 
   const {
     register: registerContact,
+    control: contactControl,
     handleSubmit: handleSubmitContact,
     formState: { errors: contactErrors },
     reset: resetContactForm,
@@ -924,22 +926,7 @@ const handleGetStarted = () => {
                 </div>
 
                 <div>
-                  <input
-                    type="text"
-                    {...registerContact('mobile', {
-                      required: 'Mobile No. is required',
-                      pattern: {
-                        value: /^\d{10,15}$/,
-                        message: 'Invalid phone number',
-                      },
-                    })}
-                    className={`w-full px-4 py-3 border rounded-lg focus:outline-none focus:ring-2 focus:ring-red-500 ${contactErrors.mobile ? 'border-red-500' : 'border-gray-300'
-                      }`}
-                    placeholder="Mobile No."
-                  />
-                  {contactErrors.mobile && (
-                    <p className="text-red-500 text-sm mt-1">{contactErrors.mobile.message}</p>
-                  )}
+                  <FormPhoneInput control={contactControl} name="mobile" placeholder="Mobile No." />
                 </div>
 
                 <div>

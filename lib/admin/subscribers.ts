@@ -10,6 +10,7 @@ export type SubscriberRecord = {
   subscribedAt: Date;
   updatedAt: Date;
   ip?: string | null;
+  extraDetails?: { currentRoute?: string };
 };
 
 let indexesPromise: Promise<void> | undefined;
@@ -41,6 +42,7 @@ export function serializeSubscriber(record: SubscriberRecord) {
     source: record.source,
     subscribedAt: record.subscribedAt.toISOString(),
     updatedAt: record.updatedAt.toISOString(),
+    extraDetails: record.extraDetails,
   };
 }
 

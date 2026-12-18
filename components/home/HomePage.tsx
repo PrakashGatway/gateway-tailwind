@@ -4,6 +4,7 @@ import { useRef, useState, useEffect } from "react";
 import Link from "next/link";
 import dynamic from "next/dynamic";
 import { useForm } from "react-hook-form";
+import FormPhoneInput from "@/components/FormPhoneInput";
 import { useKeenSlider } from "keen-slider/react";
 import { visibleAutoplay } from "@/lib/slider-autoplay";
 import "keen-slider/keen-slider.min.css";
@@ -369,6 +370,7 @@ function Index({
 
   const {
     register: registerPartner,
+    control: partnerControl,
     handleSubmit: handleSubmitPartner,
     formState: { errors: partnerErrors },
     reset: resetPartnerForm,
@@ -1454,37 +1456,12 @@ function Index({
 
                   {/* Mobile No. */}
                   <div>
-                    <input
-                      type="text"
-                      {...registerPartner("mobile", {
-                        required: "Mobile No. is required",
-                        pattern: {
-                          value: /^\d{10,15}$/,
-                          message: "Invalid phone number",
-                        },
-                      })}
-                      className={`w-full px-4 py-3 border rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500 ${
-                        partnerErrors.mobile
-                          ? "border-red-500"
-                          : "border-gray-300"
-                      }`}
-                      placeholder="Mobile No."
-                    />
-                    {partnerErrors.mobile && (
-                      <p className="text-red-500 text-sm mt-1">
-                        {partnerErrors.mobile.message}
-                      </p>
-                    )}
+                    <FormPhoneInput control={partnerControl} name="mobile" placeholder="Mobile No." />
                   </div>
 
                   {/* WhatsApp No. */}
                   <div>
-                    <input
-                      type="text"
-                      {...registerPartner("whatsappNo")}
-                      className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500"
-                      placeholder="WhatsApp No."
-                    />
+                    <FormPhoneInput control={partnerControl} name="whatsappNo" optional placeholder="WhatsApp No." />
                   </div>
 
                   {/* Age */}

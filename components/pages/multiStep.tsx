@@ -1,30 +1,39 @@
 "use client"
 
-import { useState } from "react"
+import { useEffect, useState } from "react"
 import { useForm } from "react-hook-form"
 import { AnimatePresence, motion } from "framer-motion"
-import { ChevronRight, ChevronLeft, Check, User, MapPin, Calendar, GraduationCap } from "lucide-react"
+import { ChevronRight, ChevronLeft, Check, Loader2, User, MapPin, Calendar, GraduationCap } from "lucide-react"
 import PageServices from "@/services/PageServices"
 import Swal from 'sweetalert2'
 import axiosInstance from "@/services/axiosInstance"
+import { studyCountries, studyCountryFromSlug } from "@/lib/lead-form-options"
+import FormPhoneInput from "@/components/FormPhoneInput"
 
 const steps = ["course", "country", "intake", "details"]
 const courses = ["UG", "PG", "PHD"]
-const countries = ["UK", "USA", "Canada", "Australia"]
 const intakes = ["Jan 2026", "May 2026", "September", "Nov 2026"]
 
 const stepIcons = [GraduationCap, MapPin, Calendar, User]
 
-export default function EnhancedMultiStepForm() {
+export default function EnhancedMultiStepForm({ country }: { country?: string }) {
   const [step, setStep] = useState(0)
+  const selectedCountry = studyCountryFromSlug(country)
+  const countries = Array.from(new Set([...studyCountries, ...(selectedCountry ? [selectedCountry] : [])]))
   const {
     register,
+    control,
     handleSubmit,
     watch,
     trigger,
-    formState: { errors },
+    formState: { errors, isSubmitting },
+    setValue,
     reset
-  } = useForm({ mode: "onChange" })
+  } = useForm<Record<string, string>>({ mode: "onChange", defaultValues: { country: selectedCountry } })
+
+  useEffect(() => {
+    if (selectedCountry) setValue("country", selectedCountry)
+  }, [selectedCountry, setValue])
 
   const onNext = async () => {
     const valid = await trigger()
@@ -57,7 +66,7 @@ export default function EnhancedMultiStepForm() {
     const payload = {
       fullName: data.name,            
       email: data.email,
-      phone: String(data.mobile),
+      phone: data.mobile,
       source: rawSource,
       coursePreference: data.course || "studyPreference",
 
@@ -82,7 +91,7 @@ export default function EnhancedMultiStepForm() {
         icon: "success",
       });
 
-      reset();
+      reset({ country: selectedCountry });
       setStep(0);
     } else {
       Swal.fire({
@@ -166,7 +175,16 @@ export default function EnhancedMultiStepForm() {
 
               {/* Form Content */}
               <div className="bg-white/0 rounded-xl sm:rounded-2xl p-4 sm:p-6 border-white/0">
-                <form data-track-form="Study abroad enquiry" onSubmit={handleSubmit(onSubmit)} className="space-y-4 sm:space-y-2">
+                <form noValidate data-track-form="Study abroad enquiry"
+                  data-track-fields={JSON.stringify({ course: watch("course"), country: watch("country"), intake: watch("intake") })}
+                  onSubmit={(event) => {
+                  if (step < steps.length - 1) {
+                    event.preventDefault()
+                    void onNext()
+                  } else {
+                    void handleSubmit(onSubmit)(event)
+                  }
+                }} className="space-y-4 sm:space-y-2">
                   <AnimatePresence mode="wait">
                     <motion.div
                       key={step}
@@ -317,10 +335,7 @@ export default function EnhancedMultiStepForm() {
                                 name: "mobile",
                                 label: "Mobile",
                                 type: "tel",
-                                validation: {
-                                  required: "Mobile is required",
-                                  pattern: { value: /^[0-9]{10}$/, message: "Enter a valid 10-digit number" },
-                                },
+                                validation: {},
                                 colSpan: ""
                               },
                               {
@@ -344,13 +359,13 @@ export default function EnhancedMultiStepForm() {
                                 <label className="block text-sm sm:text-base font-medium mb-1 sm:mb-2 text-gray-700">
                                   {field.label}
                                 </label>
-                                <input
+                                {field.name === "mobile" ? <FormPhoneInput control={control} name="mobile" /> : <input
                                   type={field.type}
                                   {...register(field.name, field.validation)}
                                   className="w-full p-3 sm:p-2 rounded-lg border border-gray-300 focus:outline-none focus:border-[#D71635] focus:ring-2 focus:ring-[#D71635]/20 transition-all duration-200 bg-white text-sm sm:text-base"
                                   placeholder={`Enter your ${field.label.toLowerCase()}`}
-                                />
-                                {errors[field.name] && (
+                                />}
+                                {field.name !== "mobile" && errors[field.name] && (
                                   <p className="text-red-600 text-xs sm:text-sm mt-1">
                                     {errors[field.name]?.message as string}
                                   </p>
@@ -396,10 +411,11 @@ export default function EnhancedMultiStepForm() {
                         whileHover={{ scale: 1.02 }}
                         whileTap={{ scale: 0.98 }}
                         type="submit"
-                        className="flex items-center px-6 sm:px-8 py-2 sm:py-3 bg-[#D71635] text-white rounded-lg hover:bg-[#c11430] transition-colors duration-200 text-sm sm:text-base font-medium ml-auto"
+                        disabled={isSubmitting}
+                        aria-busy={isSubmitting}
+                        className="flex items-center gap-2 px-6 sm:px-8 py-2 sm:py-3 bg-[#D71635] text-white rounded-lg hover:bg-[#c11430] transition-colors duration-200 text-sm sm:text-base font-medium ml-auto disabled:opacity-70 disabled:cursor-not-allowed"
                       >
-                        Submit
-                        <Check className="w-4 h-4 ml-1 sm:ml-2" />
+                        {isSubmitting ? <><Loader2 className="h-4 w-4 animate-spin" /> Submitting...</> : <>Submit <Check className="h-4 w-4" /></>}
                       </motion.button>
                     )}
                   </div>

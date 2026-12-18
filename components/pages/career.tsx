@@ -4,19 +4,29 @@ import React, { useRef, useEffect, useState } from "react";
 import PageServices from "@/services/PageServices";
 // import { useGlobal } from "@/hooks/AppStateContext";
 import Image from "next/image";
+import PhoneInput, { validateInternationalPhone } from "@/components/PhoneInput";
+import { useRouter } from "next/navigation";
+import { Loader2 } from "lucide-react";
+
+const fieldStyle = "w-full h-11 rounded-[10px] border-2 border-gray-300 bg-white px-4 text-sm text-gray-900 placeholder:text-gray-400 outline-none transition-colors focus:border-red-500 focus:ring-2 focus:ring-red-100";
+const phoneStyle = "h-11 rounded-[10px] border-2 focus-within:border-red-500 focus-within:ring-red-100";
 
 export default function CareerPage({careerPage:data,jobFormData}:any) {
+  const router = useRouter();
   // const {careerPage:data,jobFormData} = useGlobal();
 
-  const [jobData, setJobData] = useState([]);
+  const [jobData, setJobData] = useState<{ _id: string; jobTitle: string }[]>([]);
   const [pageTitle, setPageTitle] = useState("");
   const [description, setDescription] = useState("");
   const [pageName, setPageName] = useState("");
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
-  const [file, setFile] = useState(null);
+  const [file, setFile] = useState<File | null>(null);
   const [branch, setBranch] = useState("");
+  const [submitting, setSubmitting] = useState(false);
+  const [formErrors, setFormErrors] = useState<Record<string, string>>({});
+  const fileInput = useRef<HTMLInputElement>(null);
 
   const section1Ref = useRef(null);
 
@@ -32,23 +42,39 @@ export default function CareerPage({careerPage:data,jobFormData}:any) {
     }
   }, [data, jobFormData]);
 
-  const handleFileChange = (e) => {
-    setFile(e.target.files[0]);
-  };
-
-  const handleUpdate = async (e) => {
-    e.preventDefault();
-    if (!name || !email || !phone || !file) {
-      alert("All fields are required");
+  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const selected = e.target.files?.[0] || null;
+    if (selected && (!/\.(pdf|doc|docx)$/i.test(selected.name) || selected.size > 5 * 1024 * 1024)) {
+      e.target.value = "";
+      setFile(null);
+      setFormErrors((old) => ({ ...old, file: "Upload a PDF, DOC or DOCX file up to 5 MB." }));
       return;
     }
+    setFile(selected);
+    setFormErrors((old) => ({ ...old, file: "" }));
+  };
+
+  const handleUpdate = async (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    if (submitting) return;
+    const nextErrors: Record<string, string> = {};
+    if (name.trim().length < 2) nextErrors.name = "Enter your full name.";
+    if (!/^[^\s@]+@[^\s@.]+(?:\.[^\s@.]+)+$/.test(email.trim())) nextErrors.email = "Enter a valid email address.";
+    const phoneValid = validateInternationalPhone(phone);
+    if (phoneValid !== true) nextErrors.phone = phoneValid;
+    if (!branch) nextErrors.branch = "Select a vacancy.";
+    if (!file) nextErrors.file = "Upload your CV.";
+    setFormErrors(nextErrors);
+    if (Object.keys(nextErrors).length) return;
+    setSubmitting(true);
     try {
       const formData = new FormData();
-      formData.append("name", name);
-      formData.append("email", email);
+      formData.append("name", name.trim());
+      formData.append("email", email.trim());
       formData.append("mobileNo", phone);
       formData.append("type", "resume");
       formData.append("eduInterest", branch);
+      if (!file) return;
       formData.append("file", file);
 
       const createJob = await PageServices.createForme(formData);
@@ -58,16 +84,18 @@ export default function CareerPage({careerPage:data,jobFormData}:any) {
         setPhone("");
         setBranch("");
         setFile(null);
+        if (fileInput.current) fileInput.current.value = "";
+        router.push("/thank-you");
       } else {
-        alert("Something went wrong");
+        setFormErrors({ submit: createJob.message || "Could not submit your application. Please try again." });
       }
     } catch (err) {
       console.error("Error submitting form:", err);
-      alert("Submission failed. Please try again.");
+      setFormErrors({ submit: "Submission failed. Please try again." });
+    } finally {
+      setSubmitting(false);
     }
   };
-
-  console.log(jobData)
 
   return (
     <div>
@@ -241,17 +269,21 @@ export default function CareerPage({careerPage:data,jobFormData}:any) {
       </div>
       <div className="w-full lg:w-5/12">
         <div className="bg-white rounded-2xl p-8 shadow-lg">
-          <form className="space-y-6">
+          <form data-track-form="Career application" className="space-y-6" onSubmit={handleUpdate}>
             {/* Name Field */}
             <div>
         
               <input 
                 type="text" 
                 name="name" 
-                className="w-full flex h-10 bg-background text-base ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium file:text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 md:text-sm rounded-[10px] border-2 border-gray-400 focus:border-red-500 w-full py-2  px-4 text-gray-900 transition-colors "
+                aria-label="Full name"
+                autoComplete="name"
+                value={name}
+                className={fieldStyle}
                 onChange={(e) => setName(e.target.value)} 
                 placeholder="Name" 
               />
+              {formErrors.name && <p role="alert" className="mt-1 text-xs text-red-600">{formErrors.name}</p>}
             </div>
 
             {/* Email Field */}
@@ -260,29 +292,30 @@ export default function CareerPage({careerPage:data,jobFormData}:any) {
               <input 
                 type="email" 
                 name="email" 
-                className="w-full flex h-10 bg-background text-base ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium file:text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 md:text-sm rounded-[10px] border-2 border-gray-400 focus:border-red-500 w-full py-2  px-4 text-gray-900 transition-colors"
+                aria-label="Email address"
+                autoComplete="email"
+                value={email}
+                className={fieldStyle}
                 onChange={(e) => setEmail(e.target.value)} 
                 placeholder="Email" 
               />
+              {formErrors.email && <p role="alert" className="mt-1 text-xs text-red-600">{formErrors.email}</p>}
             </div>
 
             {/* Phone Field */}
             <div>
               
-              <input 
-                type="text" 
-                name="phone" 
-                className="w-full flex h-10 bg-background text-base ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium file:text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 md:text-sm rounded-[10px] border-2 border-gray-400 focus:border-red-500 w-full py-2  px-4 text-gray-900 transition-colors"
-                onChange={(e) => setPhone(e.target.value)} 
-                placeholder="Phone Number" 
-              />
+              <PhoneInput className={phoneStyle} name="phone" value={phone} onChange={setPhone} invalid={!!formErrors.phone} />
+              {formErrors.phone && <p role="alert" className="mt-1 text-xs text-red-600">{formErrors.phone}</p>}
             </div>
 
             {/* Vacancies Select */}
             <div>
               
               <select 
-                className="w-full flex h-10 bg-background text-base ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium file:text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 md:text-sm rounded-[10px] border-2 border-gray-400 focus:border-red-500 w-full py-2  px-4 text-gray-900 transition-colors"
+                name="course"
+                aria-label="Select vacancy"
+                className={fieldStyle}
                 value={branch}
                 onChange={(e) => setBranch(e.target.value)}
               >
@@ -291,6 +324,7 @@ export default function CareerPage({careerPage:data,jobFormData}:any) {
                   <option key={job._id} value={job.jobTitle} className="text-gray-900">{job.jobTitle}</option>
                 ))}
               </select>
+              {formErrors.branch && <p role="alert" className="mt-1 text-xs text-red-600">{formErrors.branch}</p>}
             </div>
 
             {/* CV Upload */}
@@ -308,20 +342,25 @@ export default function CareerPage({careerPage:data,jobFormData}:any) {
                     id="FileInput" 
                     name="booking_attachment" 
                     type="file" 
-                    accept="image/jpeg,image/gif,image/png,application/pdf,image/x-eps" 
+                    ref={fileInput}
+                    accept=".pdf,.doc,.docx"
                   />
                 </label>
               </div>
+              <p className="mt-1 text-xs text-gray-500">PDF, DOC or DOCX, up to 5 MB.</p>
+              {formErrors.file && <p role="alert" className="mt-1 text-xs text-red-600">{formErrors.file}</p>}
             </div>
 
             {/* Submit Button */}
-            <button 
+            <button
               type="submit" 
-              onClick={handleUpdate}
+              disabled={submitting}
+              aria-busy={submitting}
               className="w-full bg-red-600 hover:bg-red-700 text-white py-2 rounded-lg font-bold text-lg transition-colors duration-300 mt-4"
             >
-              SUBMIT
+              {submitting ? <span className="flex items-center justify-center gap-2"><Loader2 className="h-5 w-5 animate-spin" /> Submitting...</span> : "SUBMIT"}
             </button>
+            {formErrors.submit && <p role="alert" className="text-sm text-red-600">{formErrors.submit}</p>}
           </form>
         </div>
       </div>

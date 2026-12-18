@@ -10,6 +10,9 @@ export type VisitorFilters = {
   minTimeSeconds: number;
   device: "all" | ActivityEvent["device"];
   sort: "recent" | "views" | "time" | "forms";
+  route: string;
+  search: string;
+  searchField: "all" | "name" | "email" | "phone" | "location" | "device" | "visitorId" | "ip" | "form";
 };
 export const VISITORS_PER_PAGE = 20;
 export type VisitorSummary = Awaited<ReturnType<typeof getVisitorOverview>>["visitors"][number];
@@ -34,6 +37,31 @@ export async function getVisitorOverview(filters: VisitorFilters) {
   const collection = await getActivityCollection();
   const since = new Date(Math.max(activityCutoff().getTime(), Date.now() - filters.range * 86400000));
   const base = { occurredAt: { $gte: since } };
+  const escaped = (value: string) => value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const matches = (input: unknown, value: string) => ({
+    $regexMatch: { input: { $ifNull: [input, ""] }, regex: { $literal: escaped(value) }, options: "i" },
+  });
+  const searchFields: Record<Exclude<VisitorFilters["searchField"], "all">, unknown[]> = {
+    name: ["$lead.name"], email: ["$lead.email"], phone: ["$lead.phone"],
+    location: ["$city", "$country"], device: ["$device"],
+    visitorId: ["$visitorId"], ip: ["$ip"], form: [],
+  };
+  const searchExpressions: Record<string, unknown>[] = filters.search
+    ? [
+        ...(filters.searchField === "all"
+          ? Object.values(searchFields).flat().concat(["$label", "$path", "$clickTarget"])
+          : searchFields[filters.searchField]),
+      ].map((field) => matches(field, filters.search))
+    : [];
+  if (filters.search && (filters.searchField === "all" || filters.searchField === "form")) {
+    if (filters.searchField === "form") {
+      searchExpressions.push({ $and: [{ $in: ["$type", ["form_start", "form_submit"]] }, matches("$label", filters.search)] });
+    }
+    searchExpressions.push({ $anyElementTrue: [{ $map: {
+      input: { $ifNull: ["$lead.fields", []] }, as: "field",
+      in: matches("$$field.value", filters.search),
+    } }] });
+  }
 
   const visitorGroups = [
     { $match: base },
@@ -52,9 +80,13 @@ export async function getVisitorOverview(filters: VisitorFilters) {
       city: { $first: "$city" },
       ip: { $first: "$ip" },
       device: { $first: "$device" },
+      ...(filters.route ? { routeMatch: { $max: { $cond: [matches("$path", filters.route), 1, 0] } } } : {}),
+      ...(filters.search ? { searchMatch: { $max: { $cond: [{ $or: searchExpressions }, 1, 0] } } } : {}),
     } },
   ];
   const filtered: Record<string, unknown> = {};
+  if (filters.route) filtered.routeMatch = 1;
+  if (filters.search) filtered.searchMatch = 1;
   if (filters.segment === "new") filtered["sessions.1"] = { $exists: false };
   if (filters.segment === "returning") filtered["sessions.1"] = { $exists: true };
   if (filters.minPageViews) filtered.pageViews = { $gte: filters.minPageViews };

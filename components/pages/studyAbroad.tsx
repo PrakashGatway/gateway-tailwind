@@ -85,7 +85,7 @@ const StudyAbroadPage = ({ content, faq, slug }: any) => {
       {/* HERO */}
       <section className="bg-pink-100  py-12 pb-0  flex items-center relative overflow-hidden">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 relative z-10">
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 lg:gap-12 items-center">
+          <div className="grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,65fr)_minmax(0,35fr)] lg:gap-12 items-center">
             {/* Left Content with staggered animations */}
             <div className="space-y-4">
               <div className="">
@@ -131,7 +131,7 @@ const StudyAbroadPage = ({ content, faq, slug }: any) => {
             </div>
 
             {/* Right Illustration with floating animation */}
-            <div className="relative animate-fadeInRight mx-auto w-full max-w-md lg:max-w-lg xl:max-w-none">
+            <div className="relative animate-fadeInRight mx-auto w-full max-w-md lg:max-w-none">
               <div className="relative z-10 mx-auto">
                 <ContactForm fromPage="StudyAbroad" />
               </div>
