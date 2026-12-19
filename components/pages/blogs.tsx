@@ -1,6 +1,6 @@
 "use client";
-
 import { Suspense, useCallback, useEffect, useRef, useState } from "react";
+
 import { redirect, usePathname, useRouter, useSearchParams } from "next/navigation";
 import Image from "next/image";
 import PageServices from "@/services/PageServices";
@@ -11,7 +11,24 @@ import BlogCard from "./usable components/BlogCard";
 import { useBannerCategory } from "@/components/BannerCategoryContext";
 
 
-export default function AllBlogs({ initialData, searchParams }: any) {
+function BlogUrlReader({ onChange }: { onChange: (value: string) => void }) {
+  const value = useSearchParams().toString();
+  useEffect(() => { onChange(value); }, [value, onChange]);
+  return null;
+}
+
+export default function AllBlogs({ initialData }: any) {
+  const [query, setQuery] = useState("");
+  const searchParams = Object.fromEntries(new URLSearchParams(query));
+  return (
+    <>
+      <Suspense fallback={null}><BlogUrlReader onChange={setQuery} /></Suspense>
+      <BlogListing initialData={initialData} searchParams={searchParams} />
+    </>
+  );
+}
+
+function BlogListing({ initialData, searchParams }: any) {
 
   const router = useRouter();
   const pathname = usePathname() || "/";

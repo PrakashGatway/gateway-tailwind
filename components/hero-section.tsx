@@ -127,7 +127,7 @@ const HeroSection = ({ type, title, description, image, content,alt }: any) => {
 
             {/* Right Illustration with floating animation */}
             <div className="relative animate-fadeInRight mx-auto">
-              <div className="relative z-10 animate-floa mx-auto">
+              <div className="relative z-10 mx-auto">
                 <Image
                   src={title ? image : "https://uat.gatewayabroadeducations.com/uploads/1725703170821-319524011.svg"}
                   alt={alt || "Study Abroad Illustration"}
@@ -135,7 +135,8 @@ const HeroSection = ({ type, title, description, image, content,alt }: any) => {
                   height={400}
                   className="drop-shadow-xl"
                   priority
-                  sizes="(max-width: 1024px) 100vw, 490px"
+                  fetchPriority="high"
+                  sizes={type === "about" ? "(max-width: 1024px) 100vw, 490px" : "(max-width: 640px) 85vw, (max-width: 1024px) 490px, 430px"}
                 />
               </div>
 

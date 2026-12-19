@@ -1,16 +1,23 @@
-import NotFound from "@/app/not-found";
+import { notFound } from "next/navigation";
 import StudyInUk from "@/components/pages/studyInUk";
 import { serverInstance } from "@/services/axiosInstance";
 import PageServices from "@/services/PageServices";
 import Script from "next/script";
 import { cache } from "react";
+import { isAxiosError } from "axios";
+import { getPublicStaticParams } from "@/lib/public-static-params";
+
+export async function generateStaticParams() {
+  return getPublicStaticParams("/page/list/type?type=country_page", "country");
+}
 
 const pageContentPromise = cache(async (country: string) => {
   try {
     const response = await serverInstance.get(`/page/${country}?type=country_page`);
     return response.data?.data;
   } catch (error) {
-    return null; // or handle the error as needed
+    if (isAxiosError(error) && error.response?.status === 404) return null;
+    throw error;
   }
 });
 
@@ -19,6 +26,7 @@ export const revalidate = 21600;
 export async function generateMetadata({ params }) {
   const { country } = await params;
   const pageContent = await pageContentPromise(country);
+  if (!pageContent?._id) notFound();
   return {
     metadataBase: new URL('https://www.gatewayabroadeducations.com'),
     title: pageContent?.metaTitle || "Default Study Abroad Title",
@@ -51,9 +59,7 @@ export async function generateMetadata({ params }) {
 const UkPage = async ({ params }) => {
   const { country } = await params;
   const pageContent = await pageContentPromise(country);
-  if (!pageContent) {
-    return <NotFound />;
-  }
+  if (!pageContent?._id) notFound();
 
   const [youtubeVideo, teamMembers, faq, articleres] = await Promise.all([
     PageServices.getYoutubeVideo().then(res => res?.data || null).catch(() => null),

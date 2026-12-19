@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { getCountries, getCountryCallingCode, parsePhoneNumberFromString, type CountryCode } from "libphonenumber-js/max";
 import { Check, ChevronDown, Search } from "lucide-react";
+import "flag-icons/css/flag-icons.min.css";
 
 const names = new Intl.DisplayNames(["en"], { type: "region" });
 const countries = getCountries().map((code) => ({

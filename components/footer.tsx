@@ -2,11 +2,11 @@
 "use client";
 import { currentLeadRoute } from "@/lib/lead-route";
 
-import React, { useEffect, useState, useCallback, useMemo, useRef } from "react";
+import React, { useEffect, useState, useCallback, useMemo } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import dynamic from "next/dynamic";
-import PageServices from "../services/PageServices";
+import type { FooterSettings } from "@/lib/footer-settings";
 import { useForm } from "react-hook-form";
 import LocationAvailability from "./sections/cityLocation";
 import {
@@ -55,34 +55,14 @@ const QUICK_LINKS = [
   { href: "/gallery", text: "Gallery" },
 ];
 
-export const Footer = ({ courses = [], cities = [], countries = [] }: { courses?: any[]; cities?: any[]; countries?: any[] }) => {
+export const Footer = ({ courses = [], cities = [], countries = [], contactData = {} }: { courses?: any[]; cities?: any[]; countries?: any[]; contactData?: FooterSettings }) => {
   const pathname = usePathname();
   
   // State
   const courseData = courses;
-  const [contactData, setContactData] = useState({});
   const cityPage = cities;
   const [showModal, setShowModal] = useState(false);
   const [newsletterState, setNewsletterState] = useState<"idle" | "loading" | "success" | "error">("idle");
-  const [loadFooterData, setLoadFooterData] = useState(false);
-  const footerRef = useRef<HTMLElement>(null);
-
-  // Footer links are below the fold on most routes. Fetch shortly before they are visible.
-  useEffect(() => {
-    if (loadFooterData || !footerRef.current) return;
-    if (!('IntersectionObserver' in window)) {
-      setLoadFooterData(true);
-      return;
-    }
-    const observer = new IntersectionObserver(([entry]) => {
-      if (entry.isIntersecting) {
-        setLoadFooterData(true);
-        observer.disconnect();
-      }
-    }, { rootMargin: '800px' });
-    observer.observe(footerRef.current);
-    return () => observer.disconnect();
-  }, [loadFooterData, pathname]);
 
   const {
     register: registerNewsletter,
@@ -95,14 +75,6 @@ export const Footer = ({ courses = [], cities = [], countries = [] }: { courses?
     },
   });
 
-  useEffect(() => {
-    if (!loadFooterData) return;
-    let active = true;
-    PageServices.getSettingData()
-      .then(res => { if (active && res?.data?.setting) setContactData(res.data.setting); })
-      .catch(() => {});
-    return () => { active = false; };
-  }, [loadFooterData]);
 
   // Modal handlers
   const closeModal = useCallback(() => {
@@ -178,7 +150,7 @@ export const Footer = ({ courses = [], cities = [], countries = [] }: { courses?
 
   return (
     <>
-      <footer ref={footerRef} className="bg-gradient-to-b from-[#fce8eb] via-[#f6a0ad] to-[#ae1b31] relative z-10">
+      <footer className="bg-gradient-to-b from-[#fce8eb] via-[#f6a0ad] to-[#ae1b31] relative z-10">
         {pathname?.includes("study-abroad")}
 
         {cityPage.length > 0 && <LocationAvailability cities={cityPage} />}

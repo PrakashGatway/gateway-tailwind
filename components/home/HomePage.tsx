@@ -1,18 +1,12 @@
 "use client";
 
-import { useRef, useState, useEffect } from "react";
+import { useState, useEffect } from "react";
 import Link from "next/link";
 import dynamic from "next/dynamic";
-import { useForm } from "react-hook-form";
-import FormPhoneInput from "@/components/FormPhoneInput";
-import { useKeenSlider } from "keen-slider/react";
-import { visibleAutoplay } from "@/lib/slider-autoplay";
-import "keen-slider/keen-slider.min.css";
-import PageServices from "@/services/PageServices";
 import { constant } from "@/constant/index.constant.js";
 import HeroSection from "../hero-section";
 import Image from "next/image";
-import axiosInstance, { baseUrl } from "@/services/axiosInstance";
+import { baseUrl } from "@/services/axiosInstance";
 import {
   ArrowUpDown,
   BadgeDollarSign,
@@ -35,6 +29,8 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import DynamicCounsellingForm from "./dynamiccounsellingform";
+const HomeSlider = dynamic(() => import("./HomeSlider"));
+const PartnerModal = dynamic(() => import("./PartnerModal"));
 
 // Keep the hero and counselling form available immediately. Split the sections
 // below them into their own chunks while retaining server rendering for SEO.
@@ -82,56 +78,20 @@ export const highlightText = (text) => {
   );
 };
 
-// The partner form is below the fold; load its dialog only after submission.
-const showPartnerAlert = async (title, text, icon: "success" | "error") => {
-  const { default: Swal } = await import("sweetalert2");
-  return Swal.fire({ title, text, icon });
-};
-
 function Index({
   homePage: homePageDetails,
   course: CourseData,
-  aboutPage: aboutPageData,
+  blogs = [],
   testimonials: testimonials,
   youtubeVideo: videoStudednt,
   studentSlider: slider,
   studentHome: slider2,
   faq: faqdata,
 }: any) {
-  const [blogData, setBlogData] = useState([]);
-  const [video, setVideo] = useState([]);
-  const [sliderData, setSliderData] = useState([]);
-  const [studentData, setStudentData] = useState([]);
-
-  // const { homePage: homePageDetails, course: CourseData, aboutPage: aboutPageData, testimonials: testimonials, youtubeVideo: videoStudednt, studentSlider: slider, studentHome: slider2 } = useGlobal();
-
-  // Keen Slider for student info - UPDATED with autoplay
-  const [currentSlide, setCurrentSlide] = useState(0);
-  const [loaded, setLoaded] = useState(false);
-
-  const [studentInfoRef, studentInfoInstanceRef] = useKeenSlider(
-    {
-      initial: 0,
-      slideChanged(slider) {
-        setCurrentSlide(slider.track.details.rel);
-      },
-      created() {
-        setLoaded(true);
-      },
-      loop: true,
-      mode: "snap",
-      slides: {
-        perView: 1,
-        spacing: 16,
-      },
-      drag: false, // Disable drag since you want autoplay
-    },
-    // Add the autoplay plugin
-    [visibleAutoplay(2000)],
-  );
-
+  const blogData = blogs;
+  const video = videoStudednt?.media || [];
+  const studentData = slider2?.media || [];
   const contactNumber = "+91-8302092630";
-
   // Keen Slider for student rank
   // const [studentRankRef] = useKeenSlider({
   //   loop: true,
@@ -217,111 +177,6 @@ function Index({
     },
   ];
 
-  const [testimonialRef, testimonialInstanceRef] = useKeenSlider(
-    {
-      loop: true,
-      slides: {
-        perView: 1,
-        spacing: 16,
-      },
-      breakpoints: {
-        "(min-width: 768px)": {
-          slides: {
-            perView: 2,
-            spacing: 24,
-          },
-        },
-      },
-    },
-    // Add the autoplay plugin as a separate plugin
-    [visibleAutoplay(2000)],
-  );
-
-  // Keen Slider for YouTube videos with built-in autoplay plugin
-  const [youtubeRef, youtubeInstanceRef] = useKeenSlider(
-    {
-      loop: true,
-      slides: {
-        perView: 1,
-        spacing: 16,
-      },
-      breakpoints: {
-        "(min-width: 640px)": {
-          slides: {
-            perView: 2,
-            spacing: 20,
-          },
-        },
-      },
-    },
-    // Add the autoplay plugin
-    [visibleAutoplay(4000)],
-  );
-
-  // Keen Slider for blogs with navigation
-  const [currentBlogSlide, setCurrentBlogSlide] = useState(0);
-  // const [blogRef, blogInstanceRef] = useKeenSlider(
-  //   {
-  //     loop: true,
-  //     slides: {
-  //       perView: 1,
-  //       spacing: 16,
-  //     },
-  //     breakpoints: {
-  //       '(min-width: 640px)': {
-  //         slides: {
-  //           perView: 2,
-  //           spacing: 20,
-  //         },
-  //       },
-  //       '(min-width: 1024px)': {
-  //         slides: {
-  //           perView: 3,
-  //           spacing: 24,
-  //         },
-  //       },
-  //     },
-  //     slideChanged(slider) {
-  //       setCurrentBlogSlide(slider.track.details.rel);
-  //     },
-  //   },
-  //   // Add the autoplay plugin
-  //   [
-  //     (slider) => {
-  //       let timeout;
-  //       let mouseOver = false;
-
-  //       function clearNextTimeout() {
-  //         if (timeout) {
-  //           clearTimeout(timeout);
-  //         }
-  //       }
-
-  //       function nextTimeout() {
-  //         if (mouseOver) return;
-  //         timeout = setTimeout(() => {
-  //           slider.next();
-  //         }, 10000); // 4 seconds as per your comment
-  //       }
-
-  //       slider.on("created", () => {
-  //         slider.container.addEventListener("mouseover", () => {
-  //           mouseOver = true;
-  //           clearNextTimeout();
-  //         });
-  //         slider.container.addEventListener("mouseout", () => {
-  //           mouseOver = false;
-  //           nextTimeout();
-  //         });
-  //         nextTimeout();
-  //       });
-  //       slider.on("dragStarted", clearNextTimeout);
-  //       slider.on("animationEnded", nextTimeout);
-  //       slider.on("updated", nextTimeout);
-  //     },
-  //   ]
-  // );
-
   const [slide, setSlide] = useState(0);
 
   const visibleCards = 3;
@@ -339,129 +194,6 @@ function Index({
     return () => clearInterval(interval);
   }, [blogData, maxSlide]);
 
-  const fetchBlogs = async () => {
-    try {
-      const res = await PageServices.getBlogData({
-        page: 1,
-        limit: 5,
-      });
-
-      setBlogData(res.data.blog);
-    } catch (error) {
-      console.log("API ERROR 👉", error);
-    }
-  };
-
-  useEffect(() => {
-    fetchBlogs();
-  }, []);
-
-  useEffect(() => {
-    if (videoStudednt?.media) {
-      setVideo(videoStudednt.media);
-    }
-    if (slider?.media) {
-      setSliderData(slider?.media);
-    }
-    if (slider2?.media) {
-      setStudentData(slider2?.media);
-    }
-  }, [slider, slider2, videoStudednt]);
-
-  const {
-    register: registerPartner,
-    control: partnerControl,
-    handleSubmit: handleSubmitPartner,
-    formState: { errors: partnerErrors },
-    reset: resetPartnerForm,
-  } = useForm({
-    defaultValues: {
-      name: "",
-      lastName: "",
-      email: "",
-      mobile: "",
-      whatsappNo: "",
-      age: "",
-      city: "",
-      occupation: "",
-      adress: "", // Note: Typo in state name 'adress' kept for consistency with original logic
-      howDidyouKnow: "",
-      qualifications: "",
-      query: "",
-    },
-  });
-
-  const handleUpdate2 = async (data) => {
-    const {
-      name,
-      lastName,
-      email,
-      mobile,
-      whatsappNo,
-      age,
-      city,
-      occupation,
-      adress,
-      howDidyouKnow,
-      qualifications,
-      query,
-    } = data;
-
-    const rawSource =
-      new URLSearchParams(window.location.search)
-        .get("utm_source")
-        ?.toLowerCase() || "website";
-
-    let finalSource = "website";
-
-    if (["google", "googleads", "adwords"].includes(rawSource)) {
-      finalSource = "googleAds";
-    } else if (["meta", "instagram", "ig", "facebookads"].includes(rawSource)) {
-      finalSource = "facebook";
-    } else if (rawSource === "facebook") {
-      finalSource = "facebook";
-    }
-
-    try {
-      const response = await axiosInstance.post("/leads", {
-        fullName: `${name} ${lastName}`,
-        email,
-        phone: mobile,
-        city,
-
-        source: finalSource,
-
-        coursePreference: "partnerForm",
-
-        extraDetails: {
-          whatsappNo,
-          age,
-          occupation,
-          adress,
-          qualification: qualifications,
-          message: query,
-          howDidyouKnow,
-          utmSource: rawSource,
-          type: "partner",
-        },
-      });
-
-      if (response?.data?.success || response?.status === 200) {
-        resetPartnerForm();
-
-        const modalEl = document.getElementById("partnerModal");
-        if (modalEl?.open) modalEl.close();
-        document.body.style.overflow = "auto";
-
-        await showPartnerAlert("Success", "Thanks for your submission!", "success");
-      } else {
-        await showPartnerAlert("Error", "Something went wrong. Please try again.", "error");
-      }
-    } catch (error) {
-      console.error("Partner form error:", error);
-      await showPartnerAlert("Error", "An error occurred. Please try again later.", "error");
-    }
-  };
 
   const handleGetStarted = () => {
     window.dispatchEvent(new CustomEvent("openFooterModal"));
@@ -486,7 +218,7 @@ function Index({
             <div className="w-full lg:w-1/2 order-2 lg:order-1 px-4 sm:px-6 lg:px-0">
               {studentData?.length > 0 && (
                 <div className="relative w-full overflow-hidden">
-                  <div ref={studentInfoRef} className="keen-slider w-full">
+                  <HomeSlider variant="student">
                     {homePageDetails?.sections?.[12]?.content?.aboutimage?.map(
                       (s, index) => (
                         <div key={index} className="keen-slider__slide w-full">
@@ -515,7 +247,7 @@ function Index({
                         </div>
                       ),
                     )}
-                  </div>
+                  </HomeSlider>
                 </div>
               )}
             </div>
@@ -1123,7 +855,7 @@ function Index({
           </h2>
 
           {video.length > 0 && (
-            <div ref={youtubeRef} className="keen-slider">
+            <HomeSlider variant="video">
               {video.map((videoItem) => (
                 <div key={videoItem._id} className="keen-slider__slide">
                   <div className="bg-white rounded-2xl shadow-lg overflow-hidden">
@@ -1140,7 +872,7 @@ function Index({
                   </div>
                 </div>
               ))}
-            </div>
+            </HomeSlider>
           )}
         </div>
       </section>
@@ -1154,7 +886,7 @@ function Index({
             fill
             className="object-cover"
             quality={75}
-            priority
+            loading="lazy"
           />
         </div>
         <div className="absolute inset-0 bg-gray-400/10 z-1"></div>
@@ -1185,7 +917,7 @@ function Index({
             </div>
           ) : (
             <div className="relative group">
-              <div ref={testimonialRef} className="keen-slider">
+              <HomeSlider variant="testimonial">
                 {testimonials.testimonial.map((test, idx) => {
                   return (
                     <div key={test._id} className="keen-slider__slide p-2 pb-6">
@@ -1239,7 +971,7 @@ function Index({
                     </div>
                   );
                 })}
-              </div>
+              </HomeSlider>
             </div>
           )}
           <div
@@ -1362,269 +1094,7 @@ function Index({
         </div>
       </section>
 
-      {/* Partner Modal */}
-      <dialog
-        id="partnerModal"
-        className="modal modal-bottom sm:modal-middle
-          backdrop:bg-black/50 backdrop:backdrop-blur-sm
-          px-3 sm:px-6 mx-auto p-4 rounded-[10px] modal-bottom sm:modal-middle"
-      >
-        <div className="modal-box max-w-4xl">
-          <div className="modal-header mb-6">
-            <h3 className="text-2xl font-bold text-gray-900">Partner</h3>
-            <form data-no-track method="dialog">
-              <button className="btn btn-sm btn-circle btn-ghost absolute right-2 top-2">
-                ✕
-              </button>
-            </form>
-          </div>
-
-          <div className="modal-body max-h-[70vh] px-2 overflow-y-auto">
-            <div className="get-in-touch-form">
-              <form
-                data-track-form="Partner enquiry"
-                onSubmit={handleSubmitPartner(handleUpdate2)}
-                className="space-y-4"
-              >
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4 my-5">
-                  {/* First Name */}
-                  <div>
-                    <input
-                      type="text"
-                      {...registerPartner("name", {
-                        required: "First Name is required",
-                      })}
-                      className={`w-full px-4 py-3 border rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500 ${
-                        partnerErrors.name
-                          ? "border-red-500"
-                          : "border-gray-300"
-                      }`}
-                      placeholder="First Name"
-                    />
-                    {partnerErrors.name && (
-                      <p className="text-red-500 text-sm mt-1">
-                        {partnerErrors.name.message}
-                      </p>
-                    )}
-                  </div>
-
-                  {/* Last Name */}
-                  <div>
-                    <input
-                      type="text"
-                      {...registerPartner("lastName", {
-                        required: "Last Name is required",
-                      })}
-                      className={`w-full px-4 py-3 border rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500 ${
-                        partnerErrors.lastName
-                          ? "border-red-500"
-                          : "border-gray-300"
-                      }`}
-                      placeholder="Last Name"
-                    />
-                    {partnerErrors.lastName && (
-                      <p className="text-red-500 text-sm mt-1">
-                        {partnerErrors.lastName.message}
-                      </p>
-                    )}
-                  </div>
-
-                  {/* Email */}
-                  <div>
-                    <input
-                      type="email"
-                      {...registerPartner("email", {
-                        required: "Email is required",
-                        pattern: {
-                          value: /^[^\s@]+@[^\s@]+\.[^\s@]+$/,
-                          message: "Invalid email address",
-                        },
-                      })}
-                      className={`w-full px-4 py-3 border rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500 ${
-                        partnerErrors.email
-                          ? "border-red-500"
-                          : "border-gray-300"
-                      }`}
-                      placeholder="Email"
-                    />
-                    {partnerErrors.email && (
-                      <p className="text-red-500 text-sm mt-1">
-                        {partnerErrors.email.message}
-                      </p>
-                    )}
-                  </div>
-
-                  {/* Mobile No. */}
-                  <div>
-                    <FormPhoneInput control={partnerControl} name="mobile" placeholder="Mobile No." />
-                  </div>
-
-                  {/* WhatsApp No. */}
-                  <div>
-                    <FormPhoneInput control={partnerControl} name="whatsappNo" optional placeholder="WhatsApp No." />
-                  </div>
-
-                  {/* Age */}
-                  <div>
-                    <input
-                      type="number"
-                      {...registerPartner("age", { min: 0, max: 120 })}
-                      className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500"
-                      placeholder="Age"
-                    />
-                  </div>
-
-                  {/* City */}
-                  <div>
-                    <input
-                      type="text"
-                      {...registerPartner("city", {
-                        required: "City is required",
-                      })}
-                      className={`w-full px-4 py-3 border rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500 ${
-                        partnerErrors.city
-                          ? "border-red-500"
-                          : "border-gray-300"
-                      }`}
-                      placeholder="City"
-                    />
-                    {partnerErrors.city && (
-                      <p className="text-red-500 text-sm mt-1">
-                        {partnerErrors.city.message}
-                      </p>
-                    )}
-                  </div>
-
-                  {/* Occupation */}
-                  <div>
-                    <input
-                      type="text"
-                      {...registerPartner("occupation", {
-                        required: "Occupation is required",
-                      })}
-                      className={`w-full px-4 py-3 border rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500 ${
-                        partnerErrors.occupation
-                          ? "border-red-500"
-                          : "border-gray-300"
-                      }`}
-                      placeholder="What is your current Occupation?"
-                    />
-                    {partnerErrors.occupation && (
-                      <p className="text-red-500 text-sm mt-1">
-                        {partnerErrors.occupation.message}
-                      </p>
-                    )}
-                  </div>
-                </div>
-
-                {/* Address - Full Width */}
-                <div>
-                  <textarea
-                    {...registerPartner("adress", {
-                      required: "Address is required",
-                    })}
-                    className={`w-full px-4 py-3 border rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500 resize-none ${
-                      partnerErrors.adress
-                        ? "border-red-500"
-                        : "border-gray-300"
-                    }`}
-                    rows={3}
-                    placeholder="Your Address"
-                  />
-                  {partnerErrors.adress && (
-                    <p className="text-red-500 text-sm mt-1">
-                      {partnerErrors.adress.message}
-                    </p>
-                  )}
-                </div>
-
-                {/* How did you know about us - Full Width */}
-                <div>
-                  <select
-                    {...registerPartner("howDidyouKnow", {
-                      required: "Please select how you know about us",
-                    })}
-                    className={`w-full px-4 py-3 border rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500 ${
-                      partnerErrors.howDidyouKnow
-                        ? "border-red-500"
-                        : "border-gray-300"
-                    }`}
-                  >
-                    <option value="">
-                      did you come to know about Gateway Abroad?
-                    </option>
-                    <option value="google">Google Ad</option>
-                    <option value="facebook">Facebook Ad</option>
-                    <option value="email">Email Campaign</option>
-                    <option value="sms">SMS Campaign</option>
-                    <option value="whatsapp">WhatsApp</option>
-                    <option value="linkedin">Linkedin</option>
-                    <option value="reference">Reference</option>
-                    <option value="newspaper">Newspaper</option>
-                    <option value="website">Website</option>
-                    <option value="call">Call</option>
-                    <option value="instagram">Instagram</option>
-                    <option value="other">Other</option>
-                  </select>
-                  {partnerErrors.howDidyouKnow && (
-                    <p className="text-red-500 text-sm mt-1">
-                      {partnerErrors.howDidyouKnow.message}
-                    </p>
-                  )}
-                </div>
-
-                {/* Qualifications - Full Width */}
-                <div>
-                  <textarea
-                    {...registerPartner("qualifications", {
-                      required: "Qualifications are required",
-                    })}
-                    className={`w-full px-4 py-3 border rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500 resize-none ${
-                      partnerErrors.qualifications
-                        ? "border-red-500"
-                        : "border-gray-300"
-                    }`}
-                    rows={3}
-                    placeholder="What are your Educational Qualifications?"
-                  />
-                  {partnerErrors.qualifications && (
-                    <p className="text-red-500 text-sm mt-1">
-                      {partnerErrors.qualifications.message}
-                    </p>
-                  )}
-                </div>
-
-                {/* Introduction - Full Width */}
-                <div>
-                  <textarea
-                    {...registerPartner("query", {
-                      required: "Introduction is required",
-                    })}
-                    className={`w-full px-4 py-3 border rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500 resize-none ${
-                      partnerErrors.query ? "border-red-500" : "border-gray-300"
-                    }`}
-                    rows={3}
-                    placeholder="Please provide a Brief Introduction about yourself"
-                  />
-                  {partnerErrors.query && (
-                    <p className="text-red-500 text-sm mt-1">
-                      {partnerErrors.query.message}
-                    </p>
-                  )}
-                </div>
-
-                {/* Submit Button */}
-                <button
-                  type="submit"
-                  className="w-full bg-purple-600  text-white py-3 px-6 rounded-lg font-semibold "
-                >
-                  SUBMIT
-                </button>
-              </form>
-            </div>
-          </div>
-        </div>
-      </dialog>
+      <PartnerModal />
     </>
   );
 }

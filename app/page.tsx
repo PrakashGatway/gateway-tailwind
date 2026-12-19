@@ -1,12 +1,5 @@
 import Index from "@/components/home/HomePage";
-import { serverInstance } from "@/services/axiosInstance";
-import PageServices from "@/services/PageServices";
-import { cache } from "react";
-
-const getHomePageContent = cache(async () => {
-  const response = await serverInstance.get(`/page/home?type=home_page`);
-  return response.data.data;
-});
+import { getHomePageContent, getHomePageData } from "@/lib/homepage-data";
 
 export async function generateMetadata() {
   const pageContent = await getHomePageContent();
@@ -31,8 +24,8 @@ export async function generateMetadata() {
     },
     twitter: {
       card: "summary_large_image",
-      title: pageContent.metaTitle,
-      description: pageContent.metaDescription,
+      title: pageContent?.metaTitle || "Study Abroad | Gateway Abroad",
+      description: pageContent?.metaDescription || "Explore study abroad programs.",
       images: ["img/ga-logo.svg"],
     },
     robots: {
@@ -41,7 +34,7 @@ export async function generateMetadata() {
     },
     keywords: pageContent?.keywords || "study abroad, international education",
     alternates: {
-      canonical: pageContent.canonicalUrl,
+      canonical: pageContent?.canonicalUrl || "https://www.gatewayabroadeducations.com/",
     },
   };
 }
@@ -90,39 +83,12 @@ export default async function Home({ slug }) {
     ],
   };
 
-  const [
-    aboutPage,
-    course,
-    testimonials,
-    youtubeVideo,
-    studentSlider,
-    studentHome,
-    faq,
-    homePageContent,
-  ] = await Promise.all([
-    PageServices.getAboutPageById()
-      .then((res) => res?.data || null)
-      .catch(() => null),
-    PageServices.getCourse()
-      .then((res) => res?.data || null)
-      .catch(() => null),
-    PageServices.getTestimonial()
-      .then((res) => res?.data || null)
-      .catch(() => null),
-    PageServices.getYoutubeVideo()
-      .then((res) => res?.data || null)
-      .catch(() => null),
-    PageServices.getStudentSlider()
-      .then((res) => res?.data || null)
-      .catch(() => null),
-    PageServices.getStudentHome()
-      .then((res) => res?.data || null)
-      .catch(() => null),
-    PageServices.getAllFaqForFront("home")
-      .then((res) => res?.data || null)
-      .catch(() => null),
-    getHomePageContent(),
-  ]);
+  const { homePage, course, testimonials, youtubeVideo, studentSlider, studentHome, faq, blogs } =
+    await getHomePageData();
+
+  if (!homePage) {
+    return <div className="mx-auto max-w-7xl px-4 py-12"><p>Homepage content is temporarily unavailable. Please refresh to try again.</p></div>;
+  }
 
   return (
     <>
@@ -134,14 +100,14 @@ export default async function Home({ slug }) {
       />
 
       <Index
-        aboutPage={aboutPage}
-        homePage={homePageContent}
+        homePage={homePage}
         course={course}
         testimonials={testimonials}
         youtubeVideo={youtubeVideo}
         studentSlider={studentSlider}
         studentHome={studentHome}
         faq={faq}
+        blogs={blogs}
       />
     </>
   );

@@ -1,5 +1,7 @@
 import AllArticles from "@/components/pages/ArticlePage";
 import Script from "next/script";
+import { getPublicListing } from "@/lib/public-listings";
+export const revalidate = 10800;
 
 export async function generateMetadata() {
   const seoData = {
@@ -20,7 +22,8 @@ export async function generateMetadata() {
   };
 }
 
-export default function BlogsPage() {
+export default async function BlogsPage() {
+  const initialData = await getPublicListing("article", 1, "");
   const websiteSchema = {
     "@context": "https://schema.org",
     "@type": "WebSite",
@@ -47,7 +50,7 @@ export default function BlogsPage() {
         }}
       />
 
-      <AllArticles />
+      <AllArticles initialData={initialData} />
     </>
   );
 }

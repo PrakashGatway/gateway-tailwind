@@ -29,36 +29,43 @@ const fetchArticles = async ({ page, limit, category, search }: {
 
 const BlogCardSkeleton = () => <BlogCard loading />;
 
-const Blog = () => {
+function ArticleUrlReader({ onChange }: { onChange: (value: string) => void }) {
+  const params = useSearchParams();
+  const value = params.toString();
+  useEffect(() => { onChange(value); }, [value, onChange]);
+  return null;
+}
+
+const Blog = ({ initialData, queryString }: { initialData: any; queryString: string }) => {
   const router = useRouter();
   const pathname = usePathname() || "/";
   const { setCategoryForPath } = useBannerCategory();
-  const searchParams = useSearchParams();
+  const searchParams = new URLSearchParams(queryString);
 
   const categoryParam = searchParams.get("category") || "";
   const pageParam = Number(searchParams.get("page") || 1);
   
   
-  const getSearchParamFromUrl = useCallback(() => {
+  const getSearchParamFromUrl = () => {
     const searchKeys = ['s', 'q', 'query', 'search', 'keyword', 'term'];
     for (const key of searchKeys) {
       const value = searchParams.get(key);
       if (value?.trim()) return value;
     }
     return "";
-  }, [searchParams]);
+  };
   
   const initialSearchFromUrl = getSearchParamFromUrl();
 
   const blogsPerPage = 12;
 
-  const [articles, setArticles] = useState<any[]>([]);
-  const [totalPages, setTotalPages] = useState(1);
+  const [articles, setArticles] = useState<any[]>(initialData?.data || []);
+  const [totalPages, setTotalPages] = useState(initialData?.pages || 1);
   const [currentPage, setCurrentPage] = useState(pageParam);
   const [selectedCategory, setSelectedCategory] = useState(categoryParam || '');
   const [searchQuery, setSearchQuery] = useState(initialSearchFromUrl);
   const [debouncedSearchQuery, setDebouncedSearchQuery] = useState(initialSearchFromUrl);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(!initialData);
   const [categories, setCategories] = useState<any[]>([]);
 
   const getArticleCategoryName = (article: any) => {
@@ -162,19 +169,21 @@ const Blog = () => {
 
   
   useEffect(() => {
-    if (initialSearchFromUrl) {
-      
-      setSearchQuery(initialSearchFromUrl);
-      setDebouncedSearchQuery(initialSearchFromUrl);
-    
-      fetchArticlesData(pageParam, categoryParam, initialSearchFromUrl);
-    }
-  }, []);
+    setCurrentPage(pageParam);
+    setSelectedCategory(categoryParam);
+    setSearchQuery(initialSearchFromUrl);
+    setDebouncedSearchQuery(initialSearchFromUrl);
+  }, [queryString]);
 
-  // ✅ Fetch articles when parameters change (ORIGINAL LOGIC)
   useEffect(() => {
+    if (currentPage === 1 && !selectedCategory && !debouncedSearchQuery && initialData) {
+      setArticles(initialData.data || []);
+      setTotalPages(initialData.pages || 1);
+      setLoading(false);
+      return;
+    }
     fetchArticlesData(currentPage, selectedCategory, debouncedSearchQuery);
-  }, [currentPage, selectedCategory, debouncedSearchQuery, fetchArticlesData]);
+  }, [currentPage, selectedCategory, debouncedSearchQuery, fetchArticlesData, initialData]);
 
   const handleSearchChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const value = e.target.value;
@@ -426,10 +435,12 @@ const Blog = () => {
   );
 };
 
-export default function AllArticles() {
+export default function AllArticles({ initialData }: { initialData: any }) {
+  const [queryString, setQueryString] = useState("");
   return (
-    <Suspense fallback={<BlogCardSkeleton />}>
-      <Blog />
-    </Suspense>
+    <>
+      <Suspense fallback={null}><ArticleUrlReader onChange={setQueryString} /></Suspense>
+      <Blog initialData={initialData} queryString={queryString} />
+    </>
   );
 }

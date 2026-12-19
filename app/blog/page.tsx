@@ -1,5 +1,6 @@
 import AllBlogs from "@/components/pages/blogs";
-import PageServices from "@/services/PageServices";
+import { getPublicListing } from "@/lib/public-listings";
+export const revalidate = 10800;
 export async function generateMetadata() {
   const seoData = {
     title: "Blog - Gateway Abroad | Study Abroad Tips & Updates",
@@ -41,18 +42,12 @@ export async function generateMetadata() {
   };
 }
 
-async function BlogsPage({ searchParams }: any) {
-  const params = await searchParams;
-
-  const initialData = await PageServices.getBlogData({
-    page: Number(params?.page || 1),
-    category: params?.category || 'All',
-    search: params?.search || '',
-    limit: 12
-  }); 
+async function BlogsPage() {
+  const result = await getPublicListing("blog");
+  const initialData = result ? { ...result, currentPage: 1, selectedCategory: "All", searchQuery: "" } : null;
 
   return (
-    <AllBlogs searchParams={params} initialData={initialData} />
+    <AllBlogs initialData={initialData} />
   );
 }
 

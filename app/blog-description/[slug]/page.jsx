@@ -1,21 +1,33 @@
 import SingleBlogPage from "@/components/pages/blogDetail";
 import { prepareBlogContent } from "@/lib/blog-content";
 import { blogImageSource } from "@/lib/blog-image";
-import { redirect } from "next/navigation";
+import { notFound } from "next/navigation";
 import { cache } from "react";
+import { getPublicStaticParams } from "@/lib/public-static-params";
+
+export async function generateStaticParams() {
+  const params = await getPublicStaticParams("/web/blogss/slugs", "slug");
+  // These URLs have permanent redirects in next.config.mjs.
+  const redirects = new Set(["study-abroad-consultants-in-mumbai", "leading-study-abroad-consultants-in-jaipur", "what_is_the_good_score_for_pte"]);
+  return params.filter(({ slug }) => !redirects.has(slug.toLowerCase()));
+}
 
 const getBlogBySlug = cache(async (slug) => {
   const res = await fetch(`https://api.gatewayabroadeducations.com/api/v1/blog/${encodeURIComponent(slug)}`, {
-    next: { revalidate: 3600 },
+    next: { revalidate: 10800 },
   });
+  if (res.status === 404) notFound();
   if (!res.ok) throw new Error(`Failed to fetch blog: ${res.status}`);
-  return (await res.json())?.data?.blog;
+  const blog = (await res.json())?.data?.blog;
+  // Unknown slugs can return HTTP 200 with an empty object.
+  if (!blog || !(blog.Slug || blog._id)) notFound();
+  return blog;
 });
 
 export async function generateMetadata({ params }) {
   const { slug } = await params;
+  const seoData = await getBlogBySlug(slug);
   try {
-    const seoData = await getBlogBySlug(slug);
 
     const defaultTitle = "Blog - Gateway Abroad | Study Abroad Tips & Updates";
     const defaultDescription = "Stay updated with the latest study abroad news, visa updates, test prep tips, and student success stories from Gateway Abroad.";
@@ -90,18 +102,19 @@ export async function generateMetadata({ params }) {
   }
 }
 
-export const revalidate = 3600;
+export const revalidate = 10800;
 
 
 export default async function SingleBlog({ params }) {
   const { slug } = await params;
+  await getBlogBySlug(slug);
 
   try {
     // Fetch current blog data
     const [blogData, allBlogsRes] = await Promise.all([
       getBlogBySlug(slug),
       fetch("https://api.gatewayabroadeducations.com/api/v1/blog?limit=5", {
-        next: { revalidate: 3600 },
+        next: { revalidate: 10800 },
       }),
     ]);
 

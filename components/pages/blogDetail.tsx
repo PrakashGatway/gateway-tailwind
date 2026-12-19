@@ -370,7 +370,7 @@ export default function SingleBlogPage({
         {/* Blog Content Section */}
         <section className="bg-[#fbfcfe] px-4 py-8 ">
           <div className="mx-auto max-w-7xl">
-            <div className="grid min-w-0 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_350px]">
+            <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] items-start gap-6 lg:grid-cols-[minmax(0,1fr)_350px]">
               {/* Main Content */}
               <div className="relative min-w-0">
                 <div className="pointer-events-none absolute inset-y-0 -left-[60px] hidden xl:block">

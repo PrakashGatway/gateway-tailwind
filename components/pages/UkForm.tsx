@@ -115,7 +115,7 @@ export default function ContactForm({ type, fromPage, country }: { type?: string
 
     // ✅ Main Form (UI preserved exactly as provided)
     return (
-        <div className="w-full relatvie max-w-2xl  overflow-hidden border border-gray-500  bg-gray-50 backdrop-blur-sm rounded-3xl shadow-lg p-6">
+        <div className="relative w-full min-w-0 max-w-2xl overflow-hidden rounded-3xl border border-gray-500 bg-gray-50 p-4 shadow-lg backdrop-blur-sm sm:p-6">
             <h2 className="text-xl font-bold text-red-700">Contact Details</h2>
             <p className="text-gray-500 text-sm mb-3">Please provide your contact information</p>
 
@@ -179,7 +179,7 @@ export default function ContactForm({ type, fromPage, country }: { type?: string
               
 
                 {/* Program Level + City Grid */}
-                <div className={type === "article" ? "space-y-3" : "grid grid-cols-2 gap-2"}>
+                <div className={type === "article" ? "space-y-3" : "grid min-w-0 grid-cols-1 gap-2 sm:grid-cols-2 [&>*]:min-w-0"}>
                     {type === "article" ? <div>
                         <label className="block text-sm font-medium text-gray-700 mb-1">
                             Phone Number *

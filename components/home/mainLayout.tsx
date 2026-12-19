@@ -12,6 +12,7 @@ import RouteBannerPopup from "../RouteBannerPopup";
 import { BannerCategoryProvider } from "../BannerCategoryContext";
 import VisitorTracker from "@/components/analytics/VisitorTracker";
 import CookieConsent from "@/components/CookieConsent";
+import type { FooterSettings } from "@/lib/footer-settings";
 
 
 // const Header = lazy(() => import("@/components/header"));
@@ -41,7 +42,7 @@ function LoaderWrapper({ children }: { children: ReactNode }) {
 
 type NavigationData = { countries: any[]; courses: any[]; cities: any[] };
 
-export default function ClientLayout({ children, navigationData }: { children: ReactNode; navigationData: NavigationData }) {
+export default function ClientLayout({ children, navigationData, footerSettings }: { children: ReactNode; navigationData: NavigationData; footerSettings: FooterSettings }) {
   const pathname = usePathname();
   if (pathname === "/admin" || pathname?.startsWith("/admin/")) {
     return <main className="min-h-screen">{children}</main>;
@@ -60,7 +61,7 @@ export default function ClientLayout({ children, navigationData }: { children: R
             )}
             <main>{children}</main>
             {!shouldHideLayout && (
-                <Footer courses={navigationData.courses} cities={navigationData.cities} countries={navigationData.countries} />
+                <Footer courses={navigationData.courses} cities={navigationData.cities} countries={navigationData.countries} contactData={footerSettings} />
             )}
             <ContactDock />
             <RouteBannerPopup />

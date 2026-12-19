@@ -42,7 +42,7 @@ export default function ContactDock() {
   };
 
   return (
-    <div className="fixed bottom-24 right-3 z-[60] flex flex-col items-end gap-2 md:bottom-auto md:right-4 md:top-1/2 md:-translate-y-1/2 md:gap-3" aria-label="Contact options">
+    <div className="contact-dock fixed bottom-20 right-3 z-[60] flex flex-row items-end gap-2 sm:bottom-24 sm:flex-col md:bottom-auto md:right-4 md:top-1/2 md:-translate-y-1/2 md:gap-3" aria-label="Contact options">
       <AnimatePresence mode="wait">
         {showGreeting && (
           <motion.div
@@ -53,7 +53,7 @@ export default function ContactDock() {
             animate={{ opacity: 1, x: 0, scale: 1 }}
             exit={{ opacity: 0, x: 12, scale: 0.96 }}
             transition={reduceMotion ? { duration: 0 } : { type: "spring", stiffness: 280, damping: 25 }}
-            className="pointer-events-none absolute -top-20 right-3 w-52 rounded-2xl border border-emerald-100 bg-gradient-to-br from-white to-emerald-50 px-4 py-3 text-slate-800 shadow-[0_10px_30px_rgba(15,23,42,0.14)] md:right-4 md:w-56"
+            className="pointer-events-none absolute -top-20 right-3 hidden w-52 rounded-2xl border border-emerald-100 bg-gradient-to-br from-white to-emerald-50 px-4 py-3 text-slate-800 shadow-[0_10px_30px_rgba(15,23,42,0.14)] sm:block md:right-4 md:w-56"
           >
             <p className="text-sm font-bold text-[#128C7E]">Hi! Connect with us 👋</p>
             <p className="mt-1 text-xs leading-5 text-slate-600">{teaser}</p>

@@ -2,20 +2,20 @@ import Link from "next/link";
 
 export default function LocationAvailability({ cities }) {
   return (
-    <section className="py-8 w-[80%] mx-auto">
-      <div className="container-sm">
-        <div className="row">
-          <div className="col-12">
+    <section className="mx-auto w-full max-w-7xl px-4 py-5 sm:w-[80%] sm:px-0 sm:py-8">
+      <div className="min-w-0">
+        <div>
+          <div>
             <div className="mb-3">
               <h3 className="text-sm font-semibold text-gray-800 inline-block px-1 py-1 rounded-full ">Study Abroad Consultants in</h3>
             </div>
 
-            <div style={{borderColor:'#f1f1f14a!important'}} className="flex gap-1 flex-wrap justify-start items-center sm:gap-3 overflow-x-auto scrollbar-thin border-b scrollbar-thumb-gray-300 scrollbar-track-transparent pb-3">
+            <div className="flex flex-wrap items-center justify-start gap-1.5 border-b border-white/30 pb-3 sm:gap-3">
               {cities.map((city, index) => (
                 <Link
                   key={index}
                   href={`/study-abroad/${city?.slug}`}
-                  className={`relative flex items-center justify-center px-3 sm:px-3 py-2 text-sm md:text-xs font-medium capitalize whitespace-nowrap transition-all duration-300 border border-gray-200 rounded-full hover:bg-gray-50 hover:text-gray-900 shadow-sm
+                  className={`relative flex max-w-full items-center justify-center rounded-full border border-gray-200 px-2.5 py-1.5 text-xs font-medium capitalize whitespace-nowrap shadow-sm transition-all duration-300 hover:bg-gray-50 hover:text-gray-900 sm:px-3 sm:py-2 sm:text-sm md:text-xs
                  text-gray-700 `}
                 >
                   {city?.slug?.toUpperCase()}

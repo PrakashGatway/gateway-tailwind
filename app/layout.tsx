@@ -1,10 +1,10 @@
 import type { ReactNode } from "react";
 import "./globals.css";
-import "flag-icons/css/flag-icons.min.css";
 import ClientLayout from "@/components/home/mainLayout";
 import BreadcrumbSchema from "@/components/BreadcrumbSchema";
 import { Poppins, Rubik } from "next/font/google";
 import { getSiteNavigationData } from "@/lib/site-navigation-data";
+import { getFooterSettings } from "@/lib/footer-settings";
 import Script from "next/script";
 
 export const metadata = {
@@ -24,7 +24,10 @@ export default async function RootLayout({
   children: ReactNode;
   params: any;
 }) {
-  const navigationData = await getSiteNavigationData();
+  const [navigationData, footerSettings] = await Promise.all([
+    getSiteNavigationData(),
+    getFooterSettings(),
+  ]);
   return (
     <html lang="en" className={poppins.variable}>
       <head>
@@ -393,7 +396,7 @@ export default async function RootLayout({
             style={{ display: "none", visibility: "hidden" }}
           />
         </noscript>
-        <ClientLayout navigationData={navigationData}>{children}</ClientLayout>
+        <ClientLayout navigationData={navigationData} footerSettings={footerSettings}>{children}</ClientLayout>
         <Script id="microsoft-clarity" strategy="afterInteractive">
           {`
             (function(c,l,a,r,i,t,y){

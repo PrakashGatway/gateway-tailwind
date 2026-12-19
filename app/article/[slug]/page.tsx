@@ -1,41 +1,32 @@
 import ArticleClient from "@/components/pages/ArticleDetails";
 import Script from "next/script";
 import { prepareBlogContent } from "@/lib/blog-content";
-// export const revalidate = 21600;
+import { notFound } from "next/navigation";
+import { cache } from "react";
+import { getPublicStaticParams } from "@/lib/public-static-params";
+export const revalidate = 21600;
+
+const getArticle = cache(async (slug: string) => {
+  const res = await fetch(
+    `https://uat.gatewayabroadeducations.com/api/v1/web/blog/${encodeURIComponent(slug)}`,
+    { next: { revalidate: 21600 } },
+  );
+  if (res.status === 404) notFound();
+  if (!res.ok) throw new Error(`Failed to fetch article: ${res.status}`);
+  const article = (await res.json())?.data;
+  if (!article || !(article._id || article.slug)) notFound();
+  return article;
+});
 
 export async function generateStaticParams() {
-  try {
-    const res = await fetch("https://uat.gatewayabroadeducations.com/api/v1/web/blog?limit=1000", {
-      next: { revalidate: 21600 },
-    });
-    if (!res.ok) {
-      console.error("❌ Failed to fetch blog slugs for static generation");
-      return [];
-    }
-    const data = await res.json();
-    const blogs = data?.data || [];
-    return blogs.map((blog) => ({
-      slug: blog.slug,
-    }));
-  } catch (error) {
-    console.error("⚠️ Error generating static params:", error);
-    return [];
-  }
+  return getPublicStaticParams("/web/blog/slugs", "slug");
 }
 
 export async function generateMetadata({ params }) {
 
   const { slug } = await params;
+  const article = await getArticle(slug);
   try {
-    const res = await fetch(
-      `https://uat.gatewayabroadeducations.com/api/v1/web/blog/${slug}`,
-      { next: { revalidate: 21600 } }
-    );
-
-    if (!res.ok) throw new Error(`Failed to fetch metadata: ${res.status}`);
-
-    const data = await res.json();
-    const article = data?.data;
 
     const title =
       article?.title || "Article - Gateway Abroad | Study Abroad Tips & Updates";
@@ -95,34 +86,7 @@ export default async function BlogPostPage({ params }) {
   const slugdata = slug.includes("polysyllabic");
   const isDiphthong = slug.includes("diphthong");
 
-  // Fetch article data
-  const res = await fetch(
-    `https://uat.gatewayabroadeducations.com/api/v1/web/blog/${slug}`,
-    { next: { revalidate: 21600 } }
-  );
-
-  if (!res.ok) {
-    console.error(`❌ Failed to fetch blog: ${slug}`);
-    return (
-      <div className="min-h-screen flex items-center justify-center bg-gray-50 px-4">
-        <div className="text-center max-w-sm">
-          <div className="w-16 h-16 bg-gray-200 rounded-full flex items-center justify-center mx-auto mb-4">
-            <span className="text-2xl">📄</span>
-          </div>
-          <h1 className="text-2xl font-bold text-gray-900 mb-3">Article Not Found</h1>
-          <a
-            href="/article"
-            className="inline-flex items-center bg-[#E12827] text-white px-6 py-3 rounded-lg hover:bg-[#c82322] transition-colors font-medium"
-          >
-            Back to Articles
-          </a>
-        </div>
-      </div>
-    );
-  }
-
-  const data = await res.json();
-  const article = data?.data;
+  const article = await getArticle(slug);
 
   // Decode and process content
   const decodedContent = decodeContent(article.content);

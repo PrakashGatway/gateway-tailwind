@@ -34,6 +34,7 @@ import {
 } from "../ui/accordion";
 import { Star, ChevronLeft, ChevronRight } from "lucide-react";
 import FAQSection from "../home/FaqSection";
+import { blogImageSource } from "@/lib/blog-image";
 
 // Type Definitions
 interface BlogArticle {
@@ -427,7 +428,7 @@ const StudyInUk = ({
 
   const renderMobileBlogCard = (blog: BlogArticle, index: number) => {
     const imageUrl = blog?.image
-      ? `https://api.gatewayabroadeducations.com/api/uploads/${blog.image}`
+      ? blogImageSource(blog.image)
       : blog?.coverImage
         ? getCoverImageUrl(blog.coverImage)
         : "https://media.istockphoto.com/id/922745190/photo/blogging-blog-concepts-ideas-with-worktable.jpg";
@@ -444,13 +445,20 @@ const StudyInUk = ({
         }}
       >
         <div className="flex h-full w-full flex-col overflow-hidden rounded-lg border border-gray-200 bg-white shadow-sm transition-shadow duration-300 hover:shadow-lg">
-          <div className="relative h-48 sm:h-52 w-full shrink-0 bg-gray-100">
+          <div className="relative aspect-[16/9] w-full shrink-0 overflow-hidden bg-gray-100">
             <Image
               src={imageUrl}
               alt={blog?.blogTitle || blog?.title || "Blog"}
               fill
-              className="object-contain w-full object-top"
+              className="h-full w-full object-cover object-top"
               loading="lazy"
+              onError={(event) => {
+                const image = event.currentTarget;
+                if (image.dataset.fallback) return;
+                image.dataset.fallback = "true";
+                image.srcset = "";
+                image.src = "/img/blog-banner-img.svg";
+              }}
               sizes="(max-width: 640px) 100vw, 50vw"
             />
           </div>
@@ -481,16 +489,16 @@ const StudyInUk = ({
   return (
     <>
       {/* Hero Section */}
-      <section className="bg-pink-100 pt-10 pb-1 flex items-center relative overflow-hidden">
-        <div className="max-w-7xl mx-auto px-4 py-12 relative z-10">
-          <div className="flex flex-col lg:flex-row items-center justify-between gap-8 lg:gap-12">
-            <div className="space-y-3 w-full items-start lg:w-[62%]">
+      <section className={`relative flex items-center overflow-hidden bg-pink-100 pb-1 ${country?.toLowerCase() === "usa" ? "pt-16 sm:pt-10" : "pt-10"}`}>
+        <div className="relative z-10 mx-auto w-full min-w-0 max-w-7xl px-4 py-6 sm:py-12">
+          <div className="flex min-w-0 flex-col items-center justify-between gap-6 sm:gap-8 lg:flex-row lg:gap-12">
+            <div className="w-full min-w-0 space-y-3 [overflow-wrap:anywhere] lg:w-[62%] lg:[overflow-wrap:normal]">
               <div className="">
                 <h1 className="text-3xl lg:text-5xl xl:text-[2.6rem] font-bold text-black !leading-[1]">
                   {highlightText(content?.title) || content?.title}
                 </h1>
                 <div
-                  className="text-base lg:text-lg text-justify leading-relaxed mt-3"
+                  className="mt-3 text-left text-base leading-relaxed sm:text-justify lg:text-lg"
                   style={{
                     color: "rgba(0, 0, 0, 0.9)",
                     textShadow: "0 2px 8px rgba(255, 255, 255, 0.6)",
@@ -562,14 +570,14 @@ const StudyInUk = ({
             </div>
 
             {/* Right Illustration */}
-            <div className="relative animate-fadeInRight w-full lg:w-[38%]">
+            <div className="relative w-full min-w-0 animate-fadeInRight lg:w-[38%]">
               <ContactForm fromPage="Destination Page" country={country} />
             </div>
           </div>
         </div>
 
         {/* Scroll indicator */}
-        <div className="absolute bottom-8 left-1/2 transform -translate-x-1/2 animate-bounce">
+        <div className="absolute bottom-8 left-1/2 hidden -translate-x-1/2 animate-bounce lg:block">
           <div className="w-6 h-10 border-2 border-gray-400 rounded-full flex justify-center">
             <div className="w-1 h-3 bg-gray-400 rounded-full mt-2 animate-pulse"></div>
           </div>
@@ -722,10 +730,10 @@ const StudyInUk = ({
           <div className="w-full min-w-0 max-w-full ">
             {mergedData.length > 0 ? (
               <>
-                <div className="relative group">
+                <div className="relative hidden md:block">
                   <div
                     ref={blogSliderRef}
-                    className="keen-slider hidden md:flex"
+                    className="keen-slider"
                     onMouseEnter={stopBlogAutoplay}
                     onMouseLeave={() => {
                       if (autoPlay) startBlogAutoplay();

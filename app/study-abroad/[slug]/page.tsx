@@ -2,20 +2,30 @@ import StudyAbroadPage from "@/components/pages/studyAbroad";
 import { serverInstance } from "@/services/axiosInstance";
 import PageServices from "@/services/PageServices";
 import { cache } from "react";
+import { notFound } from "next/navigation";
+import { isAxiosError } from "axios";
+import { getPublicStaticParams } from "@/lib/public-static-params";
+
+export const revalidate = 10800;
+
+export async function generateStaticParams() {
+  return getPublicStaticParams("/page/list/type?type=city_page", "slug");
+}
 
 const pageContentPromise = cache(async (slug: string) => {
   try {
     const response = await serverInstance.get(`/page/${slug}?type=city_page`);
     return response.data?.data;
   } catch (error) {
-    console.error("Error fetching data:", error);
-    return null; // or handle the error as needed
+    if (isAxiosError(error) && error.response?.status === 404) return null;
+    throw error;
   }
 });
 
 export async function generateMetadata({ params }) {
   const { slug } = await params;
   const pageContent = await pageContentPromise(slug);
+  if (!pageContent?._id) notFound();
 
   return {
     metadataBase: new URL("https://www.gatewayabroadeducations.com"),
@@ -58,10 +68,9 @@ export default async function StudyAbroad({
 }) {
   const { slug } = await params;
 
-  const [pageContent, faq] = await Promise.all([
-    pageContentPromise(slug),
-    PageServices.getAllFaqForFront(slug),
-  ]);
+  const pageContent = await pageContentPromise(slug);
+  if (!pageContent?._id) notFound();
+  const faq = await PageServices.getAllFaqForFront(slug);
 
   const pageUrl = `https://www.gatewayabroadeducations.com/study-abroad/bangalore`;
 

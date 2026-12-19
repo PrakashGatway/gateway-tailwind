@@ -3,47 +3,19 @@
 import React, { useEffect, useState } from 'react';
 import HeroSection from '@/components/hero-section';
 import Image from 'next/image';
-import { constant } from '@/constant/index.constant';
 
 function About({ aboutPage: data }: any) {
-  const [heroData, setHeroData] = useState(null);
-  const [whoAreWeData, setWhoAreWeData] = useState([]);
-  const [counterData, setCounterData] = useState([]);
-  const [teamData, setTeamData] = useState([]);
-  const [counsellingData, setCounsellingData] = useState(null);
-  const [pageContent, setPageContent] = useState(null);
+  // The server supplies this data on the first render, including during SSR.
+  const sections = Array.isArray(data?.sections) ? data.sections : [];
+  const sectionContent = (type: string) =>
+    sections.find((section: any) => section?.type === type)?.content;
+  const heroData = sectionContent('hero');
+  const whoAreWeData = sectionContent('WhoAreWe')?.items || [];
+  const counterData = sectionContent('data')?.items || [];
+  const teamData = sectionContent('resources')?.items || [];
+  const counsellingData = sectionContent('counselling');
+  const pageContent = data?.pageContent;
   const [counted, setCounted] = useState(0);
-
-  useEffect(() => {
-    if (data) {
-      // Store pageContent for image URLs
-      if (data.pageContent) {
-        setPageContent(data.pageContent);
-      }
-
-      if (data.sections) {
-        data.sections.forEach((section) => {
-          switch (section.type) {
-            case 'hero':
-              setHeroData(section.content);
-              break;
-            case 'WhoAreWe':
-              setWhoAreWeData(section.content.items || []);
-              break;
-            case 'data':
-              setCounterData(section.content.items || []);
-              break;
-            case 'resources':
-              setTeamData(section.content.items || []);
-              break;
-            case 'counselling':
-              setCounsellingData(section.content);
-              break;
-          }
-        });
-      }
-    }
-  }, [data]);
 
   const handleScroll = () => {
     if (counted === 0 && window.scrollY > 200) {
@@ -121,10 +93,10 @@ function About({ aboutPage: data }: any) {
                         <h2 className="text-2xl sm:text-3xl lg:text-4xl font-bold text-gray-900 mb-4 md:mb-6 pb-3 md:pb-4">
                           {whoAreWeData[0]?.sectionTitle || 'Who Are We?'}
                         </h2>
-                        <div 
+                        <div
                           className="text-gray-700 text-base leading-6 sm:leading-7 text-justify"
-                          dangerouslySetInnerHTML={{ 
-                            __html: whoAreWeData[0]?.description || '' 
+                          dangerouslySetInnerHTML={{
+                            __html: whoAreWeData[0]?.description || ''
                           }}
                         />
                       </div>
@@ -142,10 +114,10 @@ function About({ aboutPage: data }: any) {
                           <h2 className="text-2xl sm:text-3xl lg:text-4xl font-bold text-gray-900 mb-4 md:mb-6 pb-3 md:pb-4">
                             {whoAreWeData[1]?.sectionTitle || 'What Will We Do for You?'}
                           </h2>
-                          <div 
+                          <div
                             className="text-gray-700 text-base leading-6 sm:leading-7 text-justify"
-                            dangerouslySetInnerHTML={{ 
-                              __html: whoAreWeData[1]?.description || '' 
+                            dangerouslySetInnerHTML={{
+                              __html: whoAreWeData[1]?.description || ''
                             }}
                           />
                         </div>
@@ -218,7 +190,7 @@ function About({ aboutPage: data }: any) {
                       </div>
                       <div className="p-4 sm:p-6">
                         <div className="h-48 sm:h-[260px] overflow-y-auto pe-3 sm:pe-[15px]">
-                          <div 
+                          <div
                             className="text-[#666276] text-justify text-sm sm:text-base font-medium leading-5 sm:leading-6"
                             dangerouslySetInnerHTML={{ __html: member.description }}
                           />

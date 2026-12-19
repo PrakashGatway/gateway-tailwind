@@ -114,7 +114,7 @@ function Contact({
   );
 
   return (
-    <div>
+    <div className="min-w-0 [overflow-wrap:anywhere] lg:[overflow-wrap:normal]">
       {/* Hero Section */}
       <section className="bg-[#f3e8ff] pt-[25px]">
         <div className="min-h-[40vh] flex items-center">
@@ -137,9 +137,9 @@ function Contact({
           background: "linear-gradient(180deg, rgb(250 242 248))",
         }}
       >
-        <div className="max-w-7xl mx-auto px-4">
+        <div className="max-w-7xl mx-auto min-w-0 px-4">
           <div className="flex flex-col lg:flex-row items-center gap-8 lg:gap-12">
-            <div className="lg:w-1/2">
+            <div className="w-full min-w-0 lg:w-1/2">
               <div className="text-center lg:text-left">
                 <h1 className="text-3xl lg:text-4xl font-bold text-gray-900 mb-4">
                   We're Here, <span className="text-red-600">Let's Talk</span>
@@ -150,14 +150,14 @@ function Contact({
                 </p>
               </div>
             </div>
-            <div className="lg:w-1/2">
+            <div className="w-full min-w-0 lg:w-1/2">
               <div className="flex justify-center">
                 <Image
                   src="/img/contact-us-img-new.svg"
                   alt="contact-us"
                   width={500}
                   height={400}
-                  className="w-full max-w-md lg:max-w-full"
+                  className="h-auto w-full max-w-md lg:max-w-full"
                   loading="lazy"
                 />
               </div>
